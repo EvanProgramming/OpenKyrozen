@@ -110,7 +110,8 @@ class RoutingProtocolTests(unittest.TestCase):
         from benchmarks.v3_gemini import GeminiPolicy,GeminiPricing
         from openkyrozen.providers import ProviderConfig
         policy=GeminiPolicy(config=ProviderConfig(provider='google',model_main='auto',
-            model_simple='gemini-3.5-flash-lite',model_complex='gemini-2.5-flash'),pricing=GeminiPricing())
+            model_simple='gemini-3.5-flash-lite',model_complex='gemini-2.5-flash'),
+            pricing=GeminiPricing(), price_date='2026-11-09')
         rows=[]
         for cell in supplement().model_schedule():
             model=policy.role_models['complex' if cell['variant']=='model-auto' else 'simple']

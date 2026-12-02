@@ -236,7 +236,8 @@ class NativeSdkGatewayTests(unittest.TestCase):
         from openkyrozen.providers import ProviderConfig
         import httpx
         policy=GeminiPolicy(config=ProviderConfig(provider='google',model_main='auto',
-            model_simple='gemini-3.5-flash-lite',model_complex='gemini-2.5-flash'),pricing=GeminiPricing())
+            model_simple='gemini-3.5-flash-lite',model_complex='gemini-2.5-flash'),
+            pricing=GeminiPricing(), price_date='2026-11-09')
         budget=BudgetLedger(Path(self.temp.name)/'paid-upper.db',limit_rmb=15,pricing=policy.pricing)
         relay=GeminiRelay(endpoint='http://127.0.0.1:1',api_key='synthetic-parent-key',budget=budget,policy=policy)
         relay.start();self.addCleanup(relay.close)
@@ -534,12 +535,12 @@ class GeminiAlternativeProfileTests(unittest.TestCase):
         self.assertEqual(policy.pricing.for_metadata(policy.metadata('gemini-2.5-flash'),input_tokens=native.INPUT_BOUND).cost(
             native.INPUT_BOUND,4096),Decimal('2.5985024'))
 
-    def policy(self,**kwargs):
+    def policy(self, *, price_date='2026-11-09', billing_tier='paid'):
         from benchmarks.v3_gemini import GeminiPolicy,GeminiPricing
         from openkyrozen.providers import ProviderConfig
         return GeminiPolicy(config=ProviderConfig(provider='google',model_main='auto',
             model_simple='gemini-3.5-flash-lite',model_complex='gemini-2.5-flash'),
-            pricing=GeminiPricing(billing_tier=kwargs.pop('billing_tier','paid')),**kwargs)
+            pricing=GeminiPricing(billing_tier=billing_tier), price_date=price_date)
 
     def test_both_paid_slots_fit_one_reservation_but_not_full_campaign_and_cutoff_blocks(self):
         policy=self.policy(price_date='2026-11-09')
