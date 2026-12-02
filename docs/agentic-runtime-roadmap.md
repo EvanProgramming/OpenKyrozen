@@ -2,20 +2,13 @@
 
 OpenKyrozen now has one durable interaction state machine across the classic
 CLI, Bubble Tea TUI, web UI, REST, and SSE. Ask and Plan are read-only; accepted
-plans become evidence-gated `TaskManager` work in Agent mode. The following work
-is intentionally deferred rather than hidden behind speculative abstractions:
+plans become evidence-gated `TaskManager` work in Agent mode. V3 supports native tool calls on capable providers, archives older tool results and compacts history while preserving call and reply identities. Managed shell commands can use filesystem sandboxing on Linux and macOS. [Provider contracts](providers.md) · [Context and receipts](architecture.md) · [Sandbox availability](security.md)
 
-1. **Consistent foreground turn steering** — extend scoped sub-agent cancellation
-   and assignment queuing to every foreground interface only when the UI can
-   reconcile interaction state and durable receipts after interruption.
-2. **Provider-native typed tool calls** — add per provider after parity tests
-   prove the native schema preserves the current fail-closed control protocol.
-3. **OS-level sandboxing** — add platform-specific process/filesystem isolation
-   beneath capability tokens; capability labels are policy, not an OS sandbox.
-4. **Long-run checkpoints and context compaction** — add resumable checkpoints
-   that retain plan/question versions, evidence, and outstanding approvals.
-5. **Additional delivery channels** — reuse the interaction envelope only where
-   a channel can render questions/plans and correlate responses safely.
+## Further work
+
+- Extend foreground turn steering across interfaces that can reconcile durable receipts after interruption.
+- Extend resumable checkpoints for long-running work with outstanding questions or approvals.
+- Add delivery channels that can display questions and plans and correlate the user's responses.
 
 MCP remains intentionally non-interactive. Tool approvals remain distinct from
 clarification questions on every future surface.

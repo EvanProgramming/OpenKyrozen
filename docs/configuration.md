@@ -41,7 +41,7 @@ Unknown keys, duplicate YAML mapping keys, invalid types, and out-of-range value
 | `KYROZEN_GH_BINARY`, `KYROZEN_TUI_BINARY`, `KYROZEN_BACKEND_COMMAND`, `KYROZEN_BACKEND_PYTHON`, `KYROZEN_BACKEND_MODULE`, `KYROZEN_DISABLE_TUI` | Locate packaged/helper commands or force the Rich terminal fallback. These are mainly installer, test, and integration settings. |
 | `KYROZEN_TTS_TEXT`, `KYROZEN_MEMORY_MAX_LOGS` | Optional spoken text and bounded memory/log behavior. |
 
-The variable list is the supported, documented configuration surface at the v2.0.6 release snapshot. `KYROZEN_ALLOW_DYNAMIC_TOOLS` is no longer supported and is ignored; legacy `dynamic` capability labels are accepted but grant nothing. See the [tool registration migration](extensions.md#tool-registration-and-migration). Variables marked as helper or test controls can change as implementations evolve; inspect the relevant entry point before building long-lived deployment tooling around them.
+The table lists commonly used configuration variables. The linked feature guides describe their individual settings. `KYROZEN_ALLOW_DYNAMIC_TOOLS` is no longer supported and is ignored; legacy `dynamic` capability labels are accepted but grant nothing. See the [tool registration migration](extensions.md#tool-registration-and-migration). Variables marked as helper or test controls can change as implementations evolve; inspect the relevant entry point before building long-lived deployment tooling around them.
 
 ## Provider selection
 
@@ -71,7 +71,7 @@ export KYROZEN_MODEL_COMPLEX=deepseek-flash
 
 Set `KYROZEN_MODEL_MAIN` or use `/model <name>` to pin every main-agent request to one model. Use `/model auto` to return to the simple/complex choices. Sub-agent model assignments remain independent. Ollama requires an explicit installed model tag; `/model` shows discovered tags as suggestions and accepts a manually entered tag.
 
-These names are the repository's DeepSeek registry defaults at the v2.0.6 documentation snapshot. They are not a promise that a provider account enables a particular model. The [provider guide](providers.md) lists every current selectable family and its repository default; choose a model your account can access.
+In v3.0.0, both DeepSeek slots default to `deepseek-flash`. Availability depends on the provider account. The [provider guide](providers.md) lists every current selectable family and its repository default; choose a model your account can access.
 
 The model-visible context window can be set explicitly when a custom model is not recognized:
 

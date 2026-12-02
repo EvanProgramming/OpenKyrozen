@@ -1,6 +1,6 @@
 # Memory and local storage
 
-OpenKyrozen distinguishes durable facts and event history from retrieval indexes. SQLite is the authoritative store for v2 sessions, events, memory claims, durable tasks, usage, schedules, and learning state. ChromaDB and Graphify data are derived indexes that can be rebuilt from their inputs; rebuilding them does not replace the SQLite source of truth.
+OpenKyrozen distinguishes durable facts and event history from retrieval indexes. V3 keeps the existing state directory and SQLite database for sessions, events, memory claims, durable tasks, usage, schedules, and learning state. ChromaDB and Graphify data are derived indexes that can be rebuilt from their inputs; rebuilding them does not replace the SQLite source of truth.
 
 ## Files and overrides
 
@@ -14,7 +14,7 @@ OpenKyrozen distinguishes durable facts and event history from retrieval indexes
 | Audit log | `KYROZEN_AUDIT_LOG` overrides the default log destination | Local security and integration audit events. |
 | Server actor | `KYROZEN_SERVER_ACTOR` | Actor identity assigned to web requests; invalid values fall back to `local`. |
 | Workspace root | `--project PATH` or `KYROZEN_WORKSPACE_ROOT` | Root for project-bound operations, subject to launch-context checks. |
-| Legacy source-checkout memory | `./chroma_memory/` when migrating older installs | Migration input; not the active v2 vector index. |
+| Legacy source-checkout memory | `./chroma_memory/` when migrating older installs | Source for importing an older vector index. |
 
 The exact home-directory layout can evolve. Use `kyrozen --help` and the current database configuration in `openkyrozen/persistence/database.py` before writing scripts that assume internal paths. A Docker deployment sets `KYROZEN_DB_PATH=/data/openkyrozen.sqlite3` and `KYROZEN_VECTOR_PATH=/data/chroma_index`; mount the named volume at `/data` to retain state between container replacements.
 

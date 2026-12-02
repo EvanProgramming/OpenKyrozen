@@ -115,12 +115,7 @@ settings, layout and views inside the same package and Bubble Tea model.
 ## V3 subsystem ownership contract
 
 This contract covers [V3 foundation issue #227](https://github.com/EvanProgramming/OpenKyrozen/issues/227),
-requirements R236–R249. Each row names one package owner, not a new class to scaffold.
-The existing components are the migration starting points on V2; the linked issues
-implement the V3 behavior. In particular, native AgentEngine execution, separate
-Working/Strategic Plans, typed provider responses and typed runtime events are
-separate implementation work, not capabilities established by ownership names
-alone. The structured provider foundation is described in [providers](providers.md).
+requirements R236–R249. The table traces the original V2 migration owners to the corresponding V3 implementation issues. The released native engine lives in `openkyrozen.agent.engine.AgentEngine`. Working and Strategic Plans use the tasks package, and provider adapters translate native requests and responses. [Provider contracts](providers.md) · [Release results](v3-finalization-status.md)
 
 | Requirement / subsystem | Package owner and existing components | Responsibility and authority boundary | V3 implementation |
 | --- | --- | --- | --- |
@@ -225,9 +220,7 @@ regressions; `check()` and the script entry point still check this repository.
 This is a static import guard, not an authority proof: it does not inspect dynamic
 imports, dynamically assigned exports, injected callables or every semantic
 dependency listed above. Runtime safety
-and ownership tests remain necessary. Each linked implementation issue must extend
-contract/authority tests as it migrates behavior; this issue does not claim the whole
-V3 architecture is already implemented.
+and ownership tests remain necessary. The linked issues document the runtime contracts and tests for each subsystem.
 
 ## Ports and durable data
 

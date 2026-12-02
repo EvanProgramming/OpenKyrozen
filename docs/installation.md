@@ -1,10 +1,10 @@
 # Install, update, and recover
 
-The installers below target OpenKyrozen v3.0.0.
+OpenKyrozen v3.0.0 is available for macOS, Linux and Windows. [Release notes, checksums and signatures](https://github.com/EvanProgramming/OpenKyrozen/releases/tag/v3.0.0)
 
 ## Requirements
 
-OpenKyrozen supports Python 3.12 and 3.13. Python 3.14 is excluded by the package metadata. The official installers provision Python through `uv`; a source checkout needs Git and a supported Python. The optional Bubble Tea terminal UI is a Go binary distributed with the release. Docker uses Python 3.12. See the live [release page](https://github.com/EvanProgramming/OpenKyrozen/releases/latest) for other versions.
+OpenKyrozen supports Python 3.12 and 3.13. Python 3.14 is excluded by the package metadata. The official installers provision Python through `uv`; a source checkout needs Git and a supported Python. The installers verify the checksum of the released Bubble Tea source archive and build the optional terminal UI locally with Go. Docker uses Python 3.12. See the [release history](https://github.com/EvanProgramming/OpenKyrozen/releases) for other versions.
 
 ## Install the published release
 

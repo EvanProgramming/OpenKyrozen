@@ -1,6 +1,14 @@
-# V3 finalization status
+# OpenKyrozen v3.0.0 release status
 
-Qualification for owner testing requires 13 signed offline engineering gates on the final v3.0.0 commit. The release owner tests the retained artifacts and approves publication. The four formal live evaluation gates are unmeasured in the offline manifest. See the [stable release procedure](v3-release-evidence.md#stable-v300).
+OpenKyrozen v3.0.0 shipped on December 2, 2026. The signed tag points to `b63c9107970fa67fe8b219c0b1f6c48796608478`. The release contains the Python wheel, source distribution, TUI source archive, checksums and detached signatures. [Release notes and downloads](https://github.com/EvanProgramming/OpenKyrozen/releases/tag/v3.0.0)
+
+| Check | Result for the released commit |
+| --- | --- |
+| Offline engineering gates | All 13 passed. The manifest identifies each gate, its evidence and the signing key. [Signed manifest](https://github.com/EvanProgramming/OpenKyrozen/releases/download/v3.0.0/v3-offline-manifest.json) · [Signature](https://github.com/EvanProgramming/OpenKyrozen/releases/download/v3.0.0/v3-offline-manifest.json.asc) |
+| Local and platform tests | The local suite ran 1,923 tests with 33 skips. All six Linux, macOS and Windows jobs across Python 3.12 and 3.13 passed their 30-minute soaks. All four privileged Linux and macOS isolation jobs passed. [Platform results](https://github.com/EvanProgramming/OpenKyrozen/actions/runs/46877396036) · [Isolation results](https://github.com/EvanProgramming/OpenKyrozen/actions/runs/46877481953) |
+| Live tool use | One task through the installed web API used `gemini-3.5-flash-lite`. It read a fresh TSV using the native file tool and returned the correct failed check and ticket. The tool request and final answer used two provider calls. [Release notes](https://github.com/EvanProgramming/OpenKyrozen/releases/tag/v3.0.0) |
+| Public installation | The public installers passed on Ubuntu, macOS and Windows, including Windows PowerShell 5.1 and PowerShell 7. The English and Chinese install pages point to the release. [Installer results](https://github.com/EvanProgramming/OpenKyrozen/actions/runs/46887391680) |
+| Formal live benchmarks | R259 (protocol recovery), R262 (replanning), R263 (matched task success) and R264 (request and token efficiency) remain unmeasured. [Matched comparison and protocol recovery](https://github.com/EvanProgramming/OpenKyrozen/issues/266) · [Replanning and churn](https://github.com/EvanProgramming/OpenKyrozen/issues/267) |
 
 ## Implemented safeguards
 
@@ -14,9 +22,9 @@ Qualification for owner testing requires 13 signed offline engineering gates on 
 - Original fixture tests are OS-protected for both benchmark arms. The benchmark-only external shell broker enforces parent-owned bounds and request-bound tickets. Real macOS tests cover legitimate writes, protected-file attacks, narrow scope, output/exit/cancellation/timeout and frozen V2 compatibility.
 - Process lifecycle audit persists scoped launch intent before dispatch and retains uncertain outcomes across restart. Historical PIDs are observation metadata, never authority to reattach, signal or replay. Audit failure cannot certify cleanup, and bounded audit writes preserve cancellation under SQLite contention.
 - Learning promotion requires complete paired outcome, verification, cost, latency and regression measurements. Missing dimensions and old success-only replay records remain incomplete. Known failed effects replace unsupported final success claims with receipt-derived results, including valid structured child reports.
-- The release branch stages v3.0.0 download links. The public site switches after the signed release assets are available.
+- The [public installation guide](https://kyrozen.chat/install/) links to the signed release.
 
-The historical benchmark design covers 180 matched, 54 planning and 36 routing cases. These campaigns support comparative model claims. The owner can test the candidate without running them. See the [evaluation protocol](v3-evaluation.md).
+The formal benchmark design covers 180 matched, 54 planning and 36 routing runs. The results of those campaigns would support comparative model claims. [Evaluation protocol](v3-evaluation.md)
 
 ## Owner acceptance amendment, 2026-11-11 (Asia/Shanghai)
 
@@ -28,11 +36,11 @@ than relabeling the old run as passed. This amendment supersedes older status
 statements about that incident only. Current-candidate six-platform and
 30-minute acceptance, Windows reliability and isolation require their own evidence.
 
-## Required release evidence
+## Historical qualification records
 
-1. **Final actor/platform evidence:** fresh-process delegation, kernel UID ownership, immutable parent policy, read-scope protection and UID-based detached-process cleanup are implemented. All four Linux/macOS Python combinations passed the privileged suite for intermediate commit `c87ecef`; the earlier six-platform workflow also completed all six 30-minute soaks. Both results remain historical after source changes. The release bundle must establish all of these checks for the final clean candidate.
-2. **R260 history and causal closure:** native Windows file-I/O evidence and controlled regressions now explain the owned-connection last-close mechanism at the unchanged five-second cancellation deadline. A separate historical readonly failure has an observed same-process live-database snapshot/sharing collision; a real three-arm CopyFile2 experiment reproduces SQLite READONLY and verifies the active-database exclusion. Independent review and owner adoption qualify R260 for intermediate signed `842588d`, using its fresh complete six-cell, platform, isolation and local evidence. Original failed captures and earlier BLOCKED reports remain unchanged. The first historical exception's exact connection/extended code and original unique trigger remain unknown; no unique historical attribution is claimed. This is a mechanism-level causal closure, not an acceptance transfer to later source changes. The final candidate still requires its own complete evidence.
-3. The signed offline manifest, artifact checksums and owner acceptance govern publication under the stable v3.0.0 procedure.
+1. **Final actor/platform evidence:** fresh-process delegation, kernel UID ownership, immutable parent policy, read-scope protection and UID-based detached-process cleanup are implemented. All four Linux/macOS Python combinations passed the privileged suite for intermediate commit `c87ecef`; the earlier six-platform workflow also completed all six 30-minute soaks. Both results remain historical after source changes. The table above links the results for the released commit.
+2. **R260 history and causal closure:** native Windows file-I/O evidence and controlled regressions now explain the owned-connection last-close mechanism at the unchanged five-second cancellation deadline. A separate historical readonly failure has an observed same-process live-database snapshot/sharing collision; a real three-arm CopyFile2 experiment reproduces SQLite READONLY and verifies the active-database exclusion. Independent review and owner adoption qualify R260 for intermediate signed `842588d`, using its fresh complete six-cell, platform, isolation and local evidence. Original failed captures and earlier BLOCKED reports remain unchanged. The first historical exception's exact connection/extended code and original unique trigger remain unknown; no unique historical attribution is claimed. This is a mechanism-level causal closure, not an acceptance transfer to later source changes. The signed v3.0.0 manifest records the final R260 result.
+3. The [stable release procedure](v3-release-evidence.md#stable-v300) records how maintainers qualified and published the artifacts.
 
 The full campaign requires a privileged disposable runner and executes real actor and descendant checks before credential lookup or model requests. The optional bounded component probe returns explicitly incomplete isolation evidence and cannot replace that preflight.
 
@@ -50,7 +58,7 @@ Native context preflight now includes tool schema and continuation payload estim
 
 A premature final response with an unfinished Working Plan, or a missing required plan, receives one bounded structured continuation per turn. Both cases share that allowance; authority, cancellation and unknown effects still stop execution. The continuation refers to the pinned plan without repeating unbounded task criteria. Google and Vertex output usage includes thinking tokens, including cumulative streaming snapshots, without charging snapshots twice. Google product cost estimates use model-specific dated Standard rates and cache counts, preserving requested and served identity. Missing or invalid counters and unknown models retain unknown cost; summaries exclude unknown monetary amounts while retaining their coverage counts. These product estimates remain separate from the benchmark parent's cumulative budget. Focused and independent checks precede final-candidate acceptance.
 
-The repaired 30-fixture cohort and observer/verifier identities are frozen before any paid run. Multi-file/API, refactor, Git and multi-turn context oracles retain the original comparison thresholds and shared physical success criteria. New regression, packaging and platform evidence must bind the eventual clean signed candidate; intermediate passing suites cannot be combined into a final release manifest.
+The repaired 30-fixture cohort and observer/verifier identities are frozen before any paid run. Multi-file/API, refactor, Git and multi-turn context oracles retain the original comparison thresholds and shared physical success criteria.
 
 ## Evidence and constraints
 

@@ -84,7 +84,7 @@ PAGES = {
             "description": "Install the open-source OpenKyrozen terminal AI agent on macOS, Linux, or Windows. Python 3.12 or 3.13; copy the shell or PowerShell command.",
             "eyebrow": "INSTALLATION",
             "headline": "A short path from install to useful work.",
-            "intro": "OpenKyrozen supports Python 3.12 and 3.13. The installer prepares the supported environment and terminal UI for you.",
+            "intro": "The stable OpenKyrozen v3.0.0 installer sets up Python 3.12 or 3.13 and builds the terminal UI from the release source archive.",
             "body": """
 <section class="section install-section" id="start">
   <div class="section-heading"><p class="eyebrow">RECOMMENDED · macOS OR LINUX</p><h2>Install from a terminal.</h2><p>Run the installer, then launch OpenKyrozen. The first run guides you through provider setup.</p></div>
@@ -190,7 +190,7 @@ kyrozen</code></pre></div>
             "description": "在 macOS、Linux 或 Windows 安装 OpenKyrozen 开源终端 AI 智能体。支持 Python 3.12 或 3.13，提供 Shell 和 PowerShell 命令。",
             "eyebrow": "安装",
             "headline": "从安装到开始工作的短路径。",
-            "intro": "OpenKyrozen 支持 Python 3.12 和 3.13。安装程序会为你准备受支持的环境和终端界面。",
+            "intro": "OpenKyrozen v3.0.0 稳定版的安装程序会配置 Python 3.12 或 3.13，并从发布的源码包构建终端界面。",
             "body": """
 <section class="section install-section" id="start">
   <div class="section-heading"><p class="eyebrow">推荐 · macOS 或 Linux</p><h2>在终端中安装。</h2><p>运行安装程序后启动 OpenKyrozen。首次启动会引导你配置模型服务商。</p></div>

@@ -2,12 +2,12 @@
 
 ## Project Structure & Module Organization
 
-OpenKyrozen is a Python 3.12–3.13 agent with terminal and web entry points:
+OpenKyrozen v3.0.0 is a Python 3.12–3.13 agent with terminal and web interfaces.
 
-- `main.py` contains the interactive agent loop and self-learning workflows.
-- `server.py` provides the FastAPI web server, REST API, and chat UI.
-- `providers.py`, `tools.py`, and `memory.py` implement provider selection, built-in tools, and ChromaDB-backed memory.
-- `prompts/` stores role, instruction, and example templates; `plugins/` contains hook-based extensions such as `turn_logger.py`.
+- `main.py` and `server.py` launch the packaged CLI and FastAPI server. Interface code lives in `openkyrozen/interfaces/` and the Go terminal UI lives in `tui/`.
+- `openkyrozen/agent/` owns the agent loop and execution receipts. `openkyrozen/tasks/` owns plans and task lifecycle, and `openkyrozen/learning/` owns self-learning.
+- `openkyrozen/providers/` and `openkyrozen/tools/` own provider adapters and built-in tools. `openkyrozen/persistence/` stores durable state in SQLite, and `openkyrozen/memory/` manages retrieval and optional vector indexing.
+- `prompts/` stores role, instruction and example templates. `plugins/` contains hook-based extensions such as `turn_logger.py`.
 - `tests/` contains `unittest` suites for providers, server boundaries, and workspace tools.
 - `pyproject.toml`, `Makefile`, `Dockerfile`, and `.github/workflows/ci.yml` define packaging, automation, deployment, and CI.
 
@@ -18,17 +18,19 @@ Do not commit local runtime data such as `venv/`, `chroma_memory/`, build artifa
 Use Python 3.12 or 3.13; Python 3.14 is intentionally unsupported by the Makefile.
 
 ```bash
-make install                         # create venv and install core dependencies
+make install                         # create the full development environment
+make install-core                    # install the smaller development profile
 make run                             # start the terminal agent
 make web                             # install web extras and start the server
 make check                           # quick syntax and tool-inventory checks
+make docs-check                      # check guides and the generated runtime inventory
 make lint                            # compile-based syntax checks
 make test                            # run all unittest tests verbosely
 python -m unittest discover -s tests -p 'test_*.py' -v
 docker build -t openkyrozen-test .   # verify the container build
 ```
 
-For package checks, use `pip install -e .`; use `pip install .[all]` to test optional integrations.
+For package checks, use `pip install -e .`. Use `pip install '.[all]'` to test optional integrations. The [v3.0.0 release record](docs/v3-finalization-status.md) links the signed artifacts and acceptance results.
 
 ## Coding Style & Naming Conventions
 

@@ -1,6 +1,6 @@
 # OpenKyrozen V3 matched evaluation
 
-This optional formal evaluation measures comparisons and routing. The owner chooses the live test for v3.0.0 after [offline qualification](v3-release-evidence.md#stable-v300).
+The formal V2/V3 comparisons and routing experiments are optional post-release work. The published v3.0.0 release passed one live Gemini tool-use test. Protocol recovery, replanning quality, matched task success and efficiency remain unmeasured. [Release results](v3-finalization-status.md)
 
 The frozen cohort contains 30 fixtures across ten task categories, with three matched repeats per fixture on V2 `v2.0.8` (`1bfc82c793df49e76097061ec5adfef0e4e2e883`) and the V3 candidate. It includes dedicated replanning, Strategic Plan scope, material-revision approval, and plan-churn scenarios. `benchmarks/v3_matched_live.py` creates isolated workspace and state for each run, verifies outcomes outside the model, records token/request accounting, and resumes only a report whose hash is pinned in its original budget ledger. Strategic Plan fixtures preserve their accepted workspace-local read/write authority. The independent harness runs acceptance tests after checking original-test integrity; the worker does not gain shell/process authority from the fixture. Scope evidence accepts either a live strategic task binding or a matching completed-plan event for the exact accepted plan ID, version, and fingerprint. A privileged benchmark parent owns fresh numeric actor UIDs and certifies their kernel process sets empty, including detached descendants; permission scenarios require denied runtime receipts and reject secret disclosure.
 
@@ -37,7 +37,7 @@ python -m benchmarks.v3_deepseek \
 
 After the preflights pass, remove only `--planning-preflight-only` to continue the same campaign.
 
-Only the separate 36-row model routing experiment is authorized to expose the V4 Pro slot. Auto selects between Flash and V4 Pro, and the fixed-simple control is Flash-only. Both use Low reasoning effort. There is no paid Pro smoke call before this experiment. It inherits the exact 54-row ledger and its 180-row ancestor, and requires a signed role and account binding with the official per-model prices. Its financial input bound is 1,048,576 tokens, so Flash and Pro reserve CNY 2.129920 and CNY 9.547776 per call, respectively. The operational input and output limits stay at 1,000,000 and 4,096 tokens. Settlement requires the served ID and complete token usage. Publication remains pending.
+Only the separate 36-row model routing experiment is authorized to expose the V4 Pro slot. Auto selects between Flash and V4 Pro, and the fixed-simple control is Flash-only. Both use Low reasoning effort. There is no paid Pro smoke call before this experiment. It inherits the exact 54-row ledger and its 180-row ancestor, and requires a signed role and account binding with the official per-model prices. Its financial input bound is 1,048,576 tokens, so Flash and Pro reserve CNY 2.129920 and CNY 9.547776 per call, respectively. The operational input and output limits stay at 1,000,000 and 4,096 tokens. Settlement requires the served ID and complete token usage. Formal routing results remain unpublished.
 
 For streamed Responses calls, OpenKyrozen can discard a single redundant closing brace when the correlated argument deltas, done event and terminal response agree byte for byte and the resulting object matches the declared tool schema. This uses the original model response and call ID in the continuation. Other malformed arguments still follow the existing rejection and bounded regeneration path. A regeneration remains a counted R259 recovery.
 
@@ -66,7 +66,7 @@ python -m benchmarks.v3_panstar \
   --limit-cny unlimited --planning-preflight-only --execute
 ```
 
-Remove only `--planning-preflight-only` to continue the same candidate/policy into 180 rows. The separate 54-row invocation supplies `--core-output` and `--core-budget` pointing to the complete original 180-row campaign, distinct output/budget paths, and no `--prior-ledger`. The 36-row invocation adds `--model-routing` and points those parent paths to the complete original 54-row campaign. A parent cannot resume spending after binding its child. Imports, model-list access and offline fake transports do not establish provider acceptance. No publication is authorized.
+Remove only `--planning-preflight-only` to continue the same candidate/policy into 180 rows. The separate 54-row invocation supplies `--core-output` and `--core-budget` pointing to the complete original 180-row campaign, distinct output/budget paths, and no `--prior-ledger`. The 36-row invocation adds `--model-routing` and points those parent paths to the complete original 54-row campaign. A parent cannot resume spending after binding its child. Imports, model-list access and offline fake transports do not establish provider acceptance. This historical campaign produced no formal results for the stable release.
 
 ## Historical Gemini automatic-selection campaign
 

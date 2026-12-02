@@ -2,6 +2,10 @@
 
 This page indexes records of work performed at a stated revision and time. A report's test count, feature matrix, provider trial, and limitations describe that run. They do not automatically describe today's branch, a different provider/account, or a later dependency version.
 
+## Stable releases
+
+The [v3.0.0 release record](v3-finalization-status.md) links the signed manifest, platform and isolation runs, live tool-use result, and public installer checks for December 2, 2026.
+
 ## Historical validation records
 
 | Record | Date and role | Evidence and limits |

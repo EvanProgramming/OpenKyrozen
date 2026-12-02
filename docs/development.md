@@ -78,7 +78,7 @@ See [AGENTS.md](../AGENTS.md) for naming, testing, security, and commit conventi
 
 `.github/labels.yml` is the canonical list of issue labels, including their colors and descriptions. When setting up or changing repository labels, create or update them manually in GitHub from that list; no label-sync workflow is configured. Issue forms apply their matching labels.
 
-Release tags are maintainer-created. Use `v` followed by the exact `project.version` in `pyproject.toml`; pushing a `v*` tag starts the existing release workflow, which checks that the versions match before building.
+Release tags use `v` followed by the exact `project.version` in `pyproject.toml`. The automatic tag workflow excludes `v3.*`. For v3.0.0, maintainers signed the qualified commit and published the same artifacts used for installation and live testing. [Stable release procedure](v3-release-evidence.md#stable-v300)
 
 All internal Python imports use `openkyrozen.*`. Keep the four console command names
 and root executable launches stable. Use `build_application(memory=..., tools=...)`

@@ -1,5 +1,7 @@
 # OpenKyrozen V2 Audit: Complete Remediation Handoff
 
+This archived handoff records findings against V2. The [v3.0.0 release record](docs/v3-finalization-status.md) gives the results for the current stable release.
+
 ## Purpose
 
 This document is the implementation handoff for every confirmed defect found during the macOS and DeepSeek V4 Flash behavior-complete audit of OpenKyrozen V2.

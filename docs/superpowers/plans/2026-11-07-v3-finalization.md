@@ -1,6 +1,6 @@
 # V3 finalization execution plan
 
-Approved by the user on 2026-11-07 in the V3 finalization chat.
+Approved on November 7, 2026. This archived plan records the campaign instructions in effect at the time. The [v3.0.0 release record](../../v3-finalization-status.md) documents the December 2 publication decision and its evidence.
 
 ## Provider amendment, 2026-11-11 (Asia/Shanghai)
 

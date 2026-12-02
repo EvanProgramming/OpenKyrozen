@@ -12,7 +12,7 @@
 
 ## Install
 
-These commands install **OpenKyrozen v3.0.0** with Python 3.12 or 3.13.
+These commands install the stable **OpenKyrozen v3.0.0** release with Python 3.12 or 3.13. [Release notes and signed downloads](https://github.com/EvanProgramming/OpenKyrozen/releases/tag/v3.0.0)
 
 macOS or Linux:
 

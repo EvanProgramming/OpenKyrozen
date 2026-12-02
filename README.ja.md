@@ -14,7 +14,7 @@
 
 ## インストール
 
-以下のコマンドで **OpenKyrozen v3.0.0** をインストールできます。
+以下のコマンドで安定版 **OpenKyrozen v3.0.0** をインストールできます。[リリースノートと署名付きダウンロード](https://github.com/EvanProgramming/OpenKyrozen/releases/tag/v3.0.0)
 
 OpenKyrozen は Python **3.12 と 3.13** をサポートします。Python 3.14 は対象外です。
 
