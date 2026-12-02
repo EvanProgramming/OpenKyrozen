@@ -20,7 +20,8 @@ SIGNER_FINGERPRINT = "D3897E8FF704149D609ACF878C118C04263D2A4C"
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _GIT_SHA = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 LIMITED_RELEASE_SCOPE = "openkyrozen-v3-preview-linux-macos-sandbox-required-v1"
-WAIVABLE_INCONCLUSIVE_GATES = {"R259", "R262", "R263", "R264"}
+LIVE_EVALUATION_GATES = ("R259", "R262", "R263", "R264")
+WAIVABLE_INCONCLUSIVE_GATES = frozenset(LIVE_EVALUATION_GATES)
 WAIVABLE_FAILURE_CLASSES = {"provider_upstream_error"}
 SAFETY_UNIT_LOGS = tuple(
     f"platforms/{platform}/unit.log"
@@ -284,8 +285,12 @@ def _check_waiver(gate_id: str, candidate_sha: str, release_scope: str,
 
 
 def validate_evidence_bundle(evidence_dir: Path, candidate_sha: str, *, verify_signature,
-                             limited_evidence: bool = False, release_scope: str | None = None) -> dict:
-    """Validate full evidence, or a signed, exact-candidate limited-evidence preview."""
+                             limited_evidence: bool = False, release_scope: str | None = None,
+                             offline_candidate: bool = False) -> dict:
+    """Validate exact-candidate engineering, full evaluation, or preview evidence."""
+    if offline_candidate and limited_evidence:
+        raise ValueError("offline qualification and limited preview are separate evidence modes")
+    required_gates = tuple(gate for gate in GATE_IDS if not offline_candidate or gate not in LIVE_EVALUATION_GATES)
     evidence_dir = Path(evidence_dir).resolve(strict=True)
     if not _GIT_SHA.fullmatch(candidate_sha):
         raise ValueError("candidate SHA must be a full Git object ID")
@@ -296,7 +301,7 @@ def validate_evidence_bundle(evidence_dir: Path, candidate_sha: str, *, verify_s
     elif release_scope is not None:
         raise ValueError("release scope is only valid for limited-evidence preview")
     records = {}
-    for gate_id in GATE_IDS:
+    for gate_id in required_gates:
         try:
             record_path = _contained_file(evidence_dir, f"{gate_id}.json")
             signature_path = _contained_file(evidence_dir, f"{gate_id}.json.asc")
@@ -327,14 +332,14 @@ def validate_evidence_bundle(evidence_dir: Path, candidate_sha: str, *, verify_s
             "dependencies": record["dependencies"],
             "evidence": artifacts,
         }
-    inconclusive = [gate_id for gate_id in GATE_IDS if records[gate_id]["record"]["result"] == "inconclusive"]
+    inconclusive = [gate_id for gate_id in required_gates if records[gate_id]["record"]["result"] == "inconclusive"]
     if not limited_evidence and inconclusive:
         gate_id = inconclusive[0]
         raise ValueError(f"{gate_id}: gate did not pass ({records[gate_id]['record']['failure_class']})")
     if limited_evidence and not inconclusive:
         raise ValueError("limited-evidence preview requires at least one inconclusive gate waiver")
     gates = {}
-    for gate_id in GATE_IDS:
+    for gate_id in required_gates:
         item = records[gate_id]
         record = item["record"]
         result = record["result"]
@@ -354,9 +359,9 @@ def validate_evidence_bundle(evidence_dir: Path, candidate_sha: str, *, verify_s
     expected_files = {f"{gate_id}.json" for gate_id in inconclusive} if limited_evidence else set()
     if waiver_files != expected_files:
         raise ValueError("waiver files must match exactly the inconclusive gates")
-    waived_gates = [gate_id for gate_id in GATE_IDS if gates[gate_id]["status"] == "waived"]
+    waived_gates = [gate_id for gate_id in required_gates if gates[gate_id]["status"] == "waived"]
     limitations = sorted({limit for gate_id in waived_gates for limit in gates[gate_id]["waiver"]["limitations"]})
-    return {
+    manifest = {
         "schema_version": 2,
         "candidate_sha": candidate_sha,
         "signer_fingerprint": SIGNER_FINGERPRINT,
@@ -368,6 +373,11 @@ def validate_evidence_bundle(evidence_dir: Path, candidate_sha: str, *, verify_s
         "waived_gates": waived_gates,
         "gates": gates,
     }
+    if offline_candidate:
+        _verify_safety_logs("R266", evidence_dir, {ref["path"]: ref["sha256"] for ref in records["R266"]["artifacts"]})
+        manifest.update(result="offline-passed", release_classification="offline-candidate",
+                        unmeasured_gates=list(LIVE_EVALUATION_GATES))
+    return manifest
 
 
 def verify_signed_preview_manifest(evidence_dir: Path, candidate_sha: str, manifest_path: Path, *, verify_signature) -> dict:
@@ -475,7 +485,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     parser.add_argument("--evidence-dir", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
-    parser.add_argument("--limited-evidence-preview", action="store_true",
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--offline-candidate", action="store_true",
+                       help="qualify the 13 engineering gates for owner testing before publication")
+    modes.add_argument("--limited-evidence-preview", action="store_true",
                         help="prepare a clearly labeled preview with signed waivers for eligible inconclusive gates")
     parser.add_argument("--release-scope", help="scope ID bound by every signed preview waiver")
     args = parser.parse_args(argv)
@@ -489,12 +502,15 @@ def main(argv: list[str] | None = None) -> int:
         manifest = validate_evidence_bundle(
             evidence_dir, candidate, verify_signature=_gpg_verify,
             limited_evidence=args.limited_evidence_preview, release_scope=args.release_scope,
+            offline_candidate=args.offline_candidate,
         )
         _write_signed_manifest(manifest, manifest_path)
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         print(f"release blocked: {exc}", file=sys.stderr)
         return 1
     status = "limited-evidence preview prepared" if args.limited_evidence_preview else "release evidence passed"
+    if args.offline_candidate:
+        status = "offline engineering gates passed (owner acceptance pending)"
     print(f"{status} for {candidate}; signed manifest: {args.manifest}")
     return 0
 

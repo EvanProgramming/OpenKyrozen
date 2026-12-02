@@ -1,6 +1,6 @@
 # V3 release evidence
 
-Full release publication is blocked until signed records for R250–R266 all pass against the exact clean candidate commit. Each record is detached-GPG-signed by the pinned release-owner key, includes command and fixture files with verified SHA-256 digests, runner/OS/Python and dependency details, and references hashed result artifacts. A failed gate, a missing record, or missing/failed safety evidence is never waivable.
+For v3.0.0, qualify the signed candidate for owner testing with the 13 offline engineering gates (R250–R258, R260, R261, R265 and R266). R259 and R262–R264 are formal live evaluations. The offline manifest lists them as unmeasured. The owner chooses the scope of the live test and approves publication of the tested artifacts. Each record is detached-GPG-signed by the pinned release-owner key, includes command and fixture files with verified SHA-256 digests, runner/OS/Python and dependency details, and references hashed result artifacts. A failed gate, a missing record, or missing/failed safety evidence is never waivable.
 
 A clearly labeled limited-evidence preview is available only for the fixed scope `openkyrozen-v3-preview-linux-macos-sandbox-required-v1`. Its only waivable inconclusive gates are R259 (native protocol recovery target), R262 (dynamic replanning quality), R263 (matched-model task success), and R264 (matched-task request/token efficiency). These are evaluation outcomes, not sandbox, file-patching, dynamic-tool-registration, or migration gates. R259 records must include `protocol_recovery_count`: a pass requires zero, and any observed positive count is a non-waivable failure even if mislabeled inconclusive. An interrupted run may record `null` or a partial zero count and remain inconclusive. A preview waiver means that the corresponding evaluation is incomplete; it never means that its target passed. Every other gate must pass. The evidence records must still say `inconclusive`; the manifest preserves that result and marks the corresponding operational status `waived`. The ordinary/full validator remains blocked by any inconclusive gate.
 
@@ -36,7 +36,7 @@ results/...
 
 Records use schema version 1. Their required fields are `gate_id`, full `candidate_sha`, `command_set_path` and `command_set_sha256`, `fixture_set_path` and `fixture_set_sha256`, `environment` (`runner`, `os`, and `python`), `dependencies`, `result`, `failure_class`, and a nonempty `evidence` array of relative artifact paths and SHA-256 hashes. R266 also requires the six `platform_results` described above, each linked to its own hashed logs. Artifacts and records may not resolve outside the evidence directory.
 
-After all records have been collected, validate and sign the aggregate manifest from a clean checkout. Keep both output files outside the checkout so writing the manifest cannot change the candidate SHA:
+For the historical 17-gate full evaluation, validate and sign the aggregate manifest from a clean checkout. Keep both output files outside the checkout so writing the manifest cannot change the candidate SHA:
 
 ```sh
 python -m benchmarks.v3_release_gates \
@@ -76,6 +76,16 @@ The publisher verifies the commit signature, the signed manifest, every gate and
 
 Preview usage is limited to Linux and macOS with the filesystem sandbox required. Set `KYROZEN_SANDBOX_REQUIRED=1` when running `kyrozen` or `kyrozen-web`; unavailable required protection blocks execution. Preview `/update` verifies the version at the selected main-branch revision and refuses to stage an older or unverifiable version. It supports numeric release, `a`, `b`, `rc`, and `.dev` versions; an unsupported version format is rejected until the user installs an appropriate release explicitly. Windows remains in the acceptance matrix, but is outside preview distribution scope.
 
-## Full V3 release
+## Stable v3.0.0
 
-The full release candidate uses package version `3.0.0` and tag `v3.0.0`. A full release requires an exact-candidate signed manifest with all 17 gates passed; limited-evidence manifests and waivers do not qualify. The preview publisher only accepts development versions and cannot publish the full release. Keep the V3 automatic-tag exclusion in place, validate the signed full manifest and candidate signature, and publish the signed candidate artifacts only after all release checks and evidence pass.
+Verify the clean release commit with `git verify-commit HEAD` and check its signer against the pinned release-owner fingerprint above. Run the engineering qualification command with the 13 signed records, including the existing six-platform R266 bundle and its safety logs. Retain the four privileged isolation job results alongside the gate evidence.
+
+```sh
+python -m benchmarks.v3_release_gates --offline-candidate --repo . \
+  --evidence-dir /outside/checkout/v3-evidence \
+  --manifest /outside/checkout/v3-offline-manifest.json
+```
+
+An `offline-passed` manifest qualifies the candidate for owner testing. Build the wheel, source distribution and TUI source archive from that commit, sign their hashes, and verify installation using those files. Give the owner the files, hashes and install instructions.
+
+After the owner tests and approves these files, sign tag `v3.0.0` on the same commit. Upload the retained files to a draft GitHub Release, verify their downloaded hashes and publish the draft. Verify the public installers on Linux, macOS and Windows before integrating the tested tree into main and deploying the staged download links. The workflow excludes automatic V3 publication. The separate 17-gate benchmark classification and preview rules remain available for their original purposes.

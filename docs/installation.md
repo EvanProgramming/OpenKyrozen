@@ -1,24 +1,24 @@
 # Install, update, and recover
 
-V3 is not yet released. The public installation commands below use the published stable v2.0.8 release.
+The installers below target OpenKyrozen v3.0.0.
 
 ## Requirements
 
-OpenKyrozen supports Python 3.12 and 3.13. Python 3.14 is excluded by the package metadata. The official installers provision Python through `uv`; a source checkout needs Git and a supported Python. The optional Bubble Tea terminal UI is a Go binary distributed with the release. Docker uses Python 3.12. See the live [release page](https://github.com/EvanProgramming/OpenKyrozen/releases/latest) before copying a pinned command: the public installer examples below identify stable v2.0.8.
+OpenKyrozen supports Python 3.12 and 3.13. Python 3.14 is excluded by the package metadata. The official installers provision Python through `uv`; a source checkout needs Git and a supported Python. The optional Bubble Tea terminal UI is a Go binary distributed with the release. Docker uses Python 3.12. See the live [release page](https://github.com/EvanProgramming/OpenKyrozen/releases/latest) for other versions.
 
 ## Install the published release
 
 On macOS or Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/EvanProgramming/OpenKyrozen/v2.0.8/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/EvanProgramming/OpenKyrozen/v3.0.0/install.sh | sh
 kyrozen --version
 ```
 
 On Windows PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/EvanProgramming/OpenKyrozen/v2.0.8/install.ps1 | iex
+irm https://raw.githubusercontent.com/EvanProgramming/OpenKyrozen/v3.0.0/install.ps1 | iex
 kyrozen --version
 ```
 
@@ -28,7 +28,7 @@ For a direct Python install, add the optional web server dependencies explicitly
 
 ```sh
 uv tool install --python 3.12 --force --with fastapi --with uvicorn \
-  https://github.com/EvanProgramming/OpenKyrozen/releases/download/v2.0.8/openkyrozen-2.0.8-py3-none-any.whl
+  https://github.com/EvanProgramming/OpenKyrozen/releases/download/v3.0.0/openkyrozen-3.0.0-py3-none-any.whl
 kyrozen --version
 ```
 
@@ -71,7 +71,7 @@ The value shown is a shell placeholder; replace it locally and never commit a re
 
 For an installed release, type `/update` in the running agent. The updater selects one verified source revision for Python and the terminal binary, checks installed package provenance, and stages the replacement TUI before activation. Restart when prompted so the new process loads the installed version. Updates need network access and package dependencies; errors and partial outcomes include recovery instructions.
 
-The public one-line installers remain pinned to v2.0.8 until V3 is released. The V3 source updater tracks the latest verified `main` revision, so it can install a development revision newer than the published release. If startup reports an incomplete update, exit and rerun the official installer. `kyrozen --help` is also intended to remain available for recovery. Historical Windows installations that predate the staged updater should exit the application and run the current official installer before updating.
+The V3 source updater tracks the latest verified `main` revision, so it can install a development revision newer than the published release. If startup reports an incomplete update, exit and rerun the official installer. `kyrozen --help` is also intended to remain available for recovery. Historical Windows installations that predate the staged updater should exit the application and run the current official installer before updating.
 
 ## State and uninstalling
 

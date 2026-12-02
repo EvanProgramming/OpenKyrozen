@@ -158,6 +158,43 @@ class V3ReleaseGateTests(unittest.TestCase):
         self.assertEqual(manifest["gates"]["R250"]["signature_sha256"],
                          hashlib.sha256(b"test-signature").hexdigest())
 
+    def test_offline_candidate_reports_only_engineering_passes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            records, candidate = self.create_bundle(Path(directory))
+            for gate_id in WAIVABLE_GATES:
+                (records / f"{gate_id}.json").unlink()
+                (records / f"{gate_id}.json.asc").unlink()
+            manifest = validate_evidence_bundle(records, candidate, verify_signature=self.verify_test_signatures,
+                                                offline_candidate=True)
+            self.assertEqual(manifest["candidate_sha"], candidate)
+            self.assertEqual(manifest["result"], "offline-passed")
+            self.assertEqual(set(manifest["gates"]), set(GATE_IDS) - set(WAIVABLE_GATES))
+            self.assertEqual(manifest["unmeasured_gates"], list(WAIVABLE_GATES))
+            self.assertEqual(manifest["waived_gates"], [])
+            with self.assertRaisesRegex(ValueError, "missing gate record"):
+                validate_evidence_bundle(records, candidate, verify_signature=self.verify_test_signatures)
+
+    def test_offline_candidate_requires_all_signed_passing_engineering_records(self):
+        for fault in ("missing", "unsigned", "failed", "inconclusive", "wrong commit", "short soak"):
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as directory:
+                def damage(gate_id, record, artifact):
+                    if gate_id == "R251":
+                        if fault in ("failed", "inconclusive"):
+                            record.update(result=fault, failure_class="test_failure")
+                        if fault == "wrong commit":
+                            record["candidate_sha"] = "b" * 40
+                    if gate_id == "R266" and fault == "short soak":
+                        record["platform_results"][0]["soak_seconds"] = 10
+
+                records, candidate = self.create_bundle(Path(directory), mutate=damage)
+                if fault == "missing":
+                    (records / "R251.json").unlink()
+                if fault == "unsigned":
+                    (records / "R251.json.asc").unlink()
+                with self.assertRaises(ValueError):
+                    validate_evidence_bundle(records, candidate, verify_signature=self.verify_test_signatures,
+                                             offline_candidate=True)
+
     def test_missing_gate_blocks_publication(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

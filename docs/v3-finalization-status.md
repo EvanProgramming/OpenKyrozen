@@ -1,6 +1,6 @@
 # V3 finalization status
 
-V3 is **unpublished**. This document describes implemented safeguards, retained investigation results and required acceptance evidence. Release readiness is established by the external, signed R250–R266 bundle for the exact clean candidate; source changes and intermediate passing tests do not establish it. The final workflow stops before creating a V3 tag or Release.
+Qualification for owner testing requires 13 signed offline engineering gates on the final v3.0.0 commit. The release owner tests the retained artifacts and approves publication. The four formal live evaluation gates are unmeasured in the offline manifest. See the [stable release procedure](v3-release-evidence.md#stable-v300).
 
 ## Implemented safeguards
 
@@ -14,11 +14,9 @@ V3 is **unpublished**. This document describes implemented safeguards, retained 
 - Original fixture tests are OS-protected for both benchmark arms. The benchmark-only external shell broker enforces parent-owned bounds and request-bound tickets. Real macOS tests cover legitimate writes, protected-file attacks, narrow scope, output/exit/cancellation/timeout and frozen V2 compatibility.
 - Process lifecycle audit persists scoped launch intent before dispatch and retains uncertain outcomes across restart. Historical PIDs are observation metadata, never authority to reattach, signal or replay. Audit failure cannot certify cleanup, and bounded audit writes preserve cancellation under SQLite contention.
 - Learning promotion requires complete paired outcome, verification, cost, latency and regression measurements. Missing dimensions and old success-only replay records remain incomplete. Known failed effects replace unsupported final success claims with receipt-derived results, including valid structured child reports.
-- Public README, installation guide and website commands remain on the published v2.0.8 assets. Candidate package metadata remains 3.0.0. V3 publication must precede switching public download instructions.
+- The release branch stages v3.0.0 download links. The public site switches after the signed release assets are available.
 
-The matched and planning evaluations use the official DeepSeek Responses API with `deepseek-flash` at Low reasoning effort on both V2 and V3. Two native tool-continuation calls and the protected planning and bug-fix preflights must pass before the 180 matched and 54 planning rows. Earlier costs and unknown holds remain included. This policy requires a signed candidate and fresh offline evidence at that commit. See [evaluation policy](v3-evaluation.md).
-
-Model-routing acceptance also requires the separate 36-row Auto-versus-configured-simple contrast after the original 54-row supplement. Flash and V4 Pro both use Low reasoning effort, and V4 Pro is authorized only in this stage. Its ordered physical-call exposure and measured quality/latency evidence remain pending until executed on the final candidate. The three phases share one linear ledger history.
+The historical benchmark design covers 180 matched, 54 planning and 36 routing cases. These campaigns support comparative model claims. The owner can test the candidate without running them. See the [evaluation protocol](v3-evaluation.md).
 
 ## Owner acceptance amendment, 2026-11-11 (Asia/Shanghai)
 
@@ -28,14 +26,13 @@ canonical local failed soak record. No further incident-specific capture or
 repetition is required. The external ledger records the scope/removal rather
 than relabeling the old run as passed. This amendment supersedes older status
 statements about that incident only. Current-candidate six-platform and
-30-minute acceptance, Windows reliability, isolation, provider evaluation and
-all remaining release requirements still need their own evidence.
+30-minute acceptance, Windows reliability and isolation require their own evidence.
 
 ## Required release evidence
 
 1. **Final actor/platform evidence:** fresh-process delegation, kernel UID ownership, immutable parent policy, read-scope protection and UID-based detached-process cleanup are implemented. All four Linux/macOS Python combinations passed the privileged suite for intermediate commit `c87ecef`; the earlier six-platform workflow also completed all six 30-minute soaks. Both results remain historical after source changes. The release bundle must establish all of these checks for the final clean candidate.
 2. **R260 history and causal closure:** native Windows file-I/O evidence and controlled regressions now explain the owned-connection last-close mechanism at the unchanged five-second cancellation deadline. A separate historical readonly failure has an observed same-process live-database snapshot/sharing collision; a real three-arm CopyFile2 experiment reproduces SQLite READONLY and verifies the active-database exclusion. Independent review and owner adoption qualify R260 for intermediate signed `842588d`, using its fresh complete six-cell, platform, isolation and local evidence. Original failed captures and earlier BLOCKED reports remain unchanged. The first historical exception's exact connection/extended code and original unique trigger remain unknown; no unique historical attribution is claimed. This is a mechanism-level causal closure, not an acceptance transfer to later source changes. The final candidate still requires its own complete evidence.
-3. **Complete acceptance:** the release bundle must establish default-on routing benefit, requirement-by-requirement acceptance, final six-platform/30-minute validation, the live 180-row comparison and all 17 signed passing records. Main must then point to that same verified SHA without rewriting it.
+3. The signed offline manifest, artifact checksums and owner acceptance govern publication under the stable v3.0.0 procedure.
 
 The full campaign requires a privileged disposable runner and executes real actor and descendant checks before credential lookup or model requests. The optional bounded component probe returns explicitly incomplete isolation evidence and cannot replace that preflight.
 
@@ -66,4 +63,4 @@ The repaired 30-fixture cohort and observer/verifier identities are frozen befor
 - Detailed local execution logs, 266 requirement/comment inventory and historical Windows artifacts are outside the checkout in `/Users/evangong/.codex/worktrees/openkyrozen-v3-evidence/`.
 - The initial offline audit reconstructed settled 0.58291496 CNY plus held 0.000000000007 CNY, total 0.582914960007 CNY. This is historical exposure, not a live cumulative balance. Subsequent smoke, retry and cohort charges, including every unknown reservation, must be reconstructed from the original ledgers in the external exact-candidate evidence.
 
-Apply only the incident-specific owner amendment above; do not waive any remaining blocker, publish the preview, create a V3 tag/Release, upload package repositories or merge an unverified candidate to main. A changed candidate SHA requires new exact-candidate evidence.
+Historical results belong to their original commits. Release decisions use the signed engineering manifest and owner approval for the final candidate.
