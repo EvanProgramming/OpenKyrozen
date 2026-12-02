@@ -6,7 +6,7 @@ This index covers the current product guides, developer references, and dated en
 
 | I want to… | Read |
 |---|---|
-| Check what shipped in v3.0.0 | [Release results and outstanding evaluations](v3-finalization-status.md) |
+| Check what shipped in v3.0.0 | [Release results and skipped evaluations](v3-finalization-status.md) |
 | Install, update, or recover OpenKyrozen | [Installation](installation.md) |
 | Choose a workspace and learn the interaction modes | [Usage](usage.md) · [Commands](commands.md) |
 | Choose a provider, set model defaults, or configure environment values | [Providers](providers.md) · [Configuration](configuration.md) |

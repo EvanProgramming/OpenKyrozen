@@ -78,7 +78,7 @@ uv tool install --python 3.12 --force --with fastapi --with uvicorn https://gith
 /quit                  終了する
 ```
 
-任意の Web UI は次で起動できます：
+ブラウザー UI のメンテナンスは終了しました。通常は `kyrozen` でターミナル UI を起動してください。既存のブラウザー UI は次のコマンドで開けます。
 
 ```bash
 kyrozen-web

@@ -39,7 +39,7 @@ You: accept the plan and fix the test
 You: search for the latest Python release and cite the source
 ```
 
-`kyrozen` opens the global workspace; `kyrozen --project /path/to/repo` binds a session to a project. The web interface is optional: run `kyrozen-web --host 127.0.0.1 --port 8000` and visit `http://127.0.0.1:8000`. Configure `KYROZEN_SERVER_TOKEN` before binding beyond loopback.
+`kyrozen` opens the global workspace; `kyrozen --project /path/to/repo` binds a session to a project. The browser UI is unmaintained. To open the existing UI, run `kyrozen-web --host 127.0.0.1 --port 8000` and visit `http://127.0.0.1:8000`. Configure `KYROZEN_SERVER_TOKEN` before binding beyond loopback.
 
 The interaction modes make authority visible: Ask and Plan are read/network-only; Agent carries out explicitly requested or accepted work under capability and approval checks. Managed shell commands also use an available OS filesystem sandbox; see [security and permissions](docs/security.md) for supported backends and limitations.
 
@@ -50,7 +50,7 @@ The interaction modes make authority visible: Ask and Plan are read/network-only
 - Persists sessions, events, claims, tasks, usage, and learning state in local SQLite. Optional vector and project graphs are derived indexes.
 - Delegates suitable work to scoped sub-agents and collects reviewable results.
 - Records outcome evidence and promotes bounded learning proposals only after validation. Learning does not fine-tune model weights or grant new capabilities.
-- Provides terminal and optional web/API/MCP interfaces over the shared runtime.
+- Provides a CLI and terminal UI for interactive work, plus REST and MCP interfaces for integrations.
 
 Jev Decision is an optional judgment service for bounded routing and evidence checks.
 It may abstain or fall back; it never executes tools or approves work. Local Kev

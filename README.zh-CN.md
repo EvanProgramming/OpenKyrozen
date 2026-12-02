@@ -78,7 +78,7 @@ uv tool install --python 3.12 --force --with fastapi --with uvicorn https://gith
 /quit                  退出
 ```
 
-启动可选的 Web UI：
+浏览器界面已停止维护。日常使用请运行 `kyrozen` 打开终端界面。如需打开现有的网页界面，可运行以下命令。
 
 ```bash
 kyrozen-web

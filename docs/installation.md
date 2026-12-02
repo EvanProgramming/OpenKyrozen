@@ -47,7 +47,9 @@ make run
 
 To run against a project directory, use `kyrozen --project /path/to/project` or `kyrozen-web --project /path/to/project`. Bare `kyrozen` uses the persistent global workspace. See [usage](usage.md) for workspace rules.
 
-## Start the optional web interface
+## Start the browser UI
+
+The browser UI is unmaintained. Run `kyrozen` for the maintained terminal interface.
 
 ```sh
 kyrozen-web --host 127.0.0.1 --port 8000

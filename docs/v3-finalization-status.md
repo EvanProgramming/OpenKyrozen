@@ -8,7 +8,9 @@ OpenKyrozen v3.0.0 shipped on December 2, 2026. The signed tag points to `b63c91
 | Local and platform tests | The local suite ran 1,923 tests with 33 skips. All six Linux, macOS and Windows jobs across Python 3.12 and 3.13 passed their 30-minute soaks. All four privileged Linux and macOS isolation jobs passed. [Platform results](https://github.com/EvanProgramming/OpenKyrozen/actions/runs/46877396036) · [Isolation results](https://github.com/EvanProgramming/OpenKyrozen/actions/runs/46877481953) |
 | Live tool use | One task through the installed web API used `gemini-3.5-flash-lite`. It read a fresh TSV using the native file tool and returned the correct failed check and ticket. The tool request and final answer used two provider calls. [Release notes](https://github.com/EvanProgramming/OpenKyrozen/releases/tag/v3.0.0) |
 | Public installation | The public installers passed on Ubuntu, macOS and Windows, including Windows PowerShell 5.1 and PowerShell 7. The English and Chinese install pages point to the release. [Installer results](https://github.com/EvanProgramming/OpenKyrozen/actions/runs/46887391680) |
-| Formal live benchmarks | R259 (protocol recovery), R262 (replanning), R263 (matched task success) and R264 (request and token efficiency) remain unmeasured. [Matched comparison and protocol recovery](https://github.com/EvanProgramming/OpenKyrozen/issues/266) · [Replanning and churn](https://github.com/EvanProgramming/OpenKyrozen/issues/267) |
+| Formal live benchmarks | R259 (protocol recovery), R262 (replanning), R263 (matched task success) and R264 (request and token efficiency) were skipped and remain unmeasured. The maintainer closed both benchmark issues as not planned. [Matched comparison and protocol recovery](https://github.com/EvanProgramming/OpenKyrozen/issues/266) · [Replanning and churn](https://github.com/EvanProgramming/OpenKyrozen/issues/267) |
+
+The browser UI bundled with V3 is unmaintained. The CLI and terminal UI are the maintained interactive interfaces. [Support](../SUPPORT.md)
 
 ## Implemented safeguards
 

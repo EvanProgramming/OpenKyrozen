@@ -78,7 +78,7 @@ uv tool install --python 3.12 --force --with fastapi --with uvicorn https://gith
 /quit                  종료
 ```
 
-선택 사항인 Web UI는 다음으로 실행합니다:
+브라우저 UI는 더 이상 유지보수하지 않습니다. 평소에는 `kyrozen`으로 터미널 UI를 실행하세요. 기존 브라우저 UI는 다음 명령으로 열 수 있습니다.
 
 ```bash
 kyrozen-web

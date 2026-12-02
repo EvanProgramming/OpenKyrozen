@@ -1,5 +1,7 @@
 # Web, REST, streaming, webhooks, and MCP
 
+The browser UI is unmaintained. For interactive use, start the terminal UI with `kyrozen`.
+
 `kyrozen-web` serves the browser UI and API through the same runtime, workspace, SQLite store, permission gates, provider configuration, and tool adapters used by the terminal. Bind to loopback for local use:
 
 ```sh
@@ -37,7 +39,7 @@ curl -sS http://127.0.0.1:8000/api/chat \
   -d '{"session_id":"demo","profile":"auto","message":"Explain this project"}'
 ```
 
-The success body contains `reply`, `session_id`, `profile`, `decision_assist`, `memory_receipt`, `cost`, `interaction`, and `context`. Interaction controls share this endpoint. `mode` selects a supported interaction mode; `question_response` resolves a pending clarification using its `request_id`, `action`, and `answers`; `plan_action` supplies `plan_id`, positive `version`, and `action` (`accept`, `revise`, or `cancel`). Accept actions must also echo the proposal's `fingerprint` from `interaction.pending_plan`; stale fingerprints are rejected so queued requests cannot accept a replacement proposal. Text `accept plan` requests snapshot the pending proposal identity when received. A question response and plan action cannot appear together. `system_one_backend` (legacy `fast_backend`) selects `off`, `jev`, or `kev`; `decision_assist_backend` selects its corresponding backend. These controls do not bypass authorization or tool gates. A Jev API key can be supplied for setup but must remain secret.
+The success body contains `reply`, `session_id`, `profile`, `decision_assist`, `memory_receipt`, `cost`, `interaction`, and `context`. Interaction controls share this endpoint. `mode` selects a supported interaction mode; `question_response` resolves a pending clarification using its `request_id`, `action`, and `answers`; `plan_action` supplies `plan_id`, positive `version`, and `action` (`accept`, `revise`, or `cancel`). Accept actions must also echo the proposal's `fingerprint` from `interaction.pending_plan`; stale fingerprints are rejected so queued requests cannot accept a replacement proposal. API clients accepting a reviewed proposal should send the structured `plan_action` with its ID, version, and fingerprint. Plain-text `accept plan` snapshots the pending proposal after request controls have been applied. A question response and plan action cannot appear together. `system_one_backend` (legacy `fast_backend`) selects `off`, `jev`, or `kev`; `decision_assist_backend` selects its corresponding backend. These controls do not bypass authorization or tool gates. A Jev API key can be supplied for setup but must remain secret.
 
 ## Streaming chat
 

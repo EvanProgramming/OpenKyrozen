@@ -50,6 +50,8 @@ Type / at the start of a line to open the command palette. A slash inside a URL,
 
 ## Web mode
 
+The browser UI is unmaintained. Use `kyrozen` for interactive sessions in the terminal.
+
 ```bash
 kyrozen-web
 open http://localhost:8000

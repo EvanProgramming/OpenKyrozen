@@ -1,5 +1,7 @@
 # Support
 
+OpenKyrozen maintains the CLI and terminal UI for interactive use. The browser UI bundled with v3.0.0 is unmaintained.
+
 For setup and usage, start with the [documentation index](docs/index.md), [installation](docs/installation.md), [usage](docs/usage.md), [configuration](docs/configuration.md), and [development](docs/development.md) guides.
 
 For help with a question that is not answered there, open an issue using the **Question or support** form. For a reproducible defect, use the **Bug report** form. Search existing issues first, and include the OpenKyrozen version, operating system, Python version when relevant, and the smallest useful reproduction.
