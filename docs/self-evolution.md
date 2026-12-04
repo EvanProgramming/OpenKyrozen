@@ -120,16 +120,16 @@ explicit user confirmation is required. For research, requested sources,
 structure, or artifact creation must be observable, or the user must confirm
 success. Otherwise the run remains unverified.
 
-## Web API
+## HTTP API
 
 Install the web extras and start the server:
 
 ```bash
 pip install -e '.[web]'
-KYROZEN_SERVER_TOKEN=change-me kyrozen-web --project . --host 127.0.0.1 --port 8000
+KYROZEN_SERVER_TOKEN=change-me kyrozen-api --project . --host 127.0.0.1 --port 8000
 ```
 
-Loopback requests may omit the token. Any non-loopback deployment must send
+Loopback requests may omit the token only when no token is configured. Clients of any token-protected deployment must send
 `Authorization: Bearer <token>` (or `X-Kyrozen-Token`) and should bind to an
 explicit interface.
 

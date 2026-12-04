@@ -12,6 +12,11 @@ type command struct {
 }
 
 var commands = []command{
+	{name: "help", description: "Read keyboard shortcuts and command instructions"},
+	{name: "instructions", description: "Read instructions applied to this workspace"},
+	{name: "queue", description: "Edit, withdraw or resume queued follow-ups"},
+	{name: "latest", description: "Jump to the newest message"},
+	{name: "usage", description: "Inspect token usage and cost"},
 	{name: "mode", aliases: nil, description: "Switch auto, ask, plan, or agent interaction mode"},
 	{name: "ask", aliases: nil, description: "Use read-only Ask mode"},
 	{name: "plan", aliases: nil, description: "Use Plan mode or accept/cancel a plan"},

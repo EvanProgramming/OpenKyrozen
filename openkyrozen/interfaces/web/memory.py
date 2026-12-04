@@ -3,7 +3,7 @@ from __future__ import annotations
 from openkyrozen.memory.service import MemoryBank
 
 from fastapi import FastAPI, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 import uvicorn
 
 async def api_memory(self, q: str = "", limit: int = 10):

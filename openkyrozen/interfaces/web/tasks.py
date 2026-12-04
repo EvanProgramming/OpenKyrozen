@@ -6,7 +6,7 @@ from openkyrozen.tasks.engine import TaskManager, TaskWorker
 from openkyrozen.security.capabilities import issue_capability_token
 
 from fastapi import FastAPI, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 import uvicorn
 
 def _execute_durable_task(self, task: dict[str, Any]) -> dict[str, Any]:

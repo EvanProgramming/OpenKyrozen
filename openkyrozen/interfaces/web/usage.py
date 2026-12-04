@@ -3,7 +3,7 @@ from __future__ import annotations
 from openkyrozen.providers import reset_cost_tracker
 
 from fastapi import FastAPI, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 import uvicorn
 
 async def api_cost(self, scope: str = "installation", session_id: str | None = None):

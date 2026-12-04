@@ -4,7 +4,7 @@ OpenKyrozen loads reusable guidance from bundled skills, user-installed skill pa
 
 ## Skills
 
-Use `/skills` to inspect available skill versions and `/api/v2/skills` in the authenticated web interface to inspect installed records. Bundled packages live in `builtin_skills/` and include a manifest, instructions, and applicable license or notice. User or project skills are read as instruction content. The registry checks package structure and selection status; skill text can still be wrong or malicious.
+Use `/skills` to inspect available skill versions and `/api/v2/skills` in the authenticated HTTP API to inspect installed records. Bundled packages live in `builtin_skills/` and include a manifest, instructions, and applicable license or notice. User or project skills are read as instruction content. The registry checks package structure and selection status; skill text can still be wrong or malicious.
 
 Before installation or activation, review the source, publisher, requested behavior, license, and external commands. Pin or record the source when repeatable deployments matter. Skills inform how the agent approaches a request; they do not override user intent, mode restrictions, capability policy, approvals, or the tool executor. Roll back a skill if the active version is harmful or no longer appropriate.
 

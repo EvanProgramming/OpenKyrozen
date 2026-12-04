@@ -1,6 +1,6 @@
 # Support
 
-OpenKyrozen maintains the CLI and terminal UI for interactive use. The browser UI bundled with v3.0.0 is unmaintained.
+Use the CLI or terminal UI for interactive work. Integrations can use the HTTP API for REST, streaming chat, webhooks, and MCP. See the [API guide](docs/api.md).
 
 For setup and usage, start with the [documentation index](docs/index.md), [installation](docs/installation.md), [usage](docs/usage.md), [configuration](docs/configuration.md), and [development](docs/development.md) guides.
 

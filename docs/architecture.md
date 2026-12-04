@@ -4,7 +4,7 @@ OpenKyrozen is a modular monolith. Its Python package contains the implementatio
 root scripts are launchers. The Bubble Tea client remains in the `tui` Go package.
 
 ```text
-CLI / TUI JSONL / web REST and SSE / MCP
+CLI / TUI JSONL / REST and SSE / HTTP MCP
                   │
                   ▼
        AgentRuntime.chat(session, message)
@@ -27,7 +27,7 @@ CLI / TUI JSONL / web REST and SSE / MCP
 services and the runtime. `Application.close` releases owned worker and browser resources.
 Importing core modules or `server:app` creates no database, client, worker or terminal UI.
 The web factory `openkyrozen.interfaces.web.app.create_app(application=None)` accepts an
-injected application, or creates one during startup. Web chat and MCP retain request
+injected application, or creates one during startup. REST, streaming chat, and MCP retain request
 serialization while using explicit sessions; they do not swap agent globals.
 
 | Owner | State |
@@ -105,7 +105,7 @@ prompt state, so conversation compaction cannot discard its current bounds or ta
 | persistence | SQLite connections/schema and repositories for events, history, tasks, memory, learning, usage and catalogs |
 | skills, plugins | Existing loading, registry and lifecycle behavior |
 | updates | Verified downloads, package updates and Go/TUI installation |
-| interfaces | Rich CLI, Python JSONL backend, web feature routes/templates and MCP |
+| interfaces | Rich CLI, Python JSONL backend, HTTP routes and MCP |
 
 Compatible providers share the OpenAI transport; native Responses, Anthropic, Google,
 Azure, Bedrock, Perplexity and Ollama transports retain their existing contracts.

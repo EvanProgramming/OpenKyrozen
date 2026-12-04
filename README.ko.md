@@ -78,13 +78,7 @@ uv tool install --python 3.12 --force --with fastapi --with uvicorn https://gith
 /quit                  종료
 ```
 
-브라우저 UI는 더 이상 유지보수하지 않습니다. 평소에는 `kyrozen`으로 터미널 UI를 실행하세요. 기존 브라우저 UI는 다음 명령으로 열 수 있습니다.
-
-```bash
-kyrozen-web
-```
-
-기본 주소는 http://localhost:8000입니다. 특정 프로젝트를 사용하려면 kyrozen --project /path/to/project 또는 kyrozen-web --project /path/to/project를 사용합니다. 일반 kyrozen은 ~/.kyrozen/workspace 전역 workspace를 사용합니다.
+대화형 작업에는 `kyrozen`을 사용하세요. 다른 프로그램에서 REST, SSE 또는 MCP를 사용하려면 소스 설치판에서 `kyrozen-api`를 실행하세요(v3.0.0에서는 `kyrozen-web`). `http://127.0.0.1:8000/api/health`에서 상태를 확인할 수 있습니다. `--project /path/to/project`로 프로젝트를 지정할 수 있으며, 기본 작업 공간은 `~/.kyrozen/workspace`입니다.
 
 ## OpenKyrozen 핵심 기능
 
@@ -110,7 +104,7 @@ kyrozen-web
 | 명령, 권한, 로컬 데이터 | [명령 참고](docs/commands.md) · [보안](docs/security.md) · [저장소](docs/memory-and-storage.md) |
 | 작업, 기록, 확장 | [작업](docs/tasks-and-automation.md) · [기록 및 롤백](docs/history-and-rollback.md) · [확장](docs/extensions.md) |
 | 사용량, 비용, 문제 해결 | [사용량](docs/usage-and-cost.md) · [문제 해결](docs/troubleshooting.md) |
-| Web, REST, MCP | [API 가이드](docs/api.md) |
+| REST, SSE, MCP | [API 가이드](docs/api.md) |
 | 자동 하위 에이전트, 독립 컨텍스트, 상호 검증 | [하위 에이전트 가이드](docs/subagents.md) |
 | self-learning, memory, evidence | [Self-learning 가이드](docs/self-evolution.md) |
 | Jev Decision 및 교정 증거 | [Jev Decision](docs/decision-assist-validation.md) · [System One](docs/system-one-benchmark.md) |

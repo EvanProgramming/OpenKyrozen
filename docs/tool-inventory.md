@@ -10,7 +10,7 @@ Run `make docs-check` after changing a tool, endpoint, or MCP contract.
 - Built-in runtime tools: **55**
 - Names with the `git_` prefix: **14**
 - The CLI Action contract is a plain string in the `args` field.
-- Web and MCP exposure is filtered by the configured capability profile.
+- REST and MCP exposure is filtered by the configured capability profile.
 
 | Tool | Capability | Side effects | Parallel safe | Plain-string Action contract | MCP object input schema |
 |---|---|---|---|---|---|
@@ -77,9 +77,6 @@ Parameterized names are part of the contract; clients may substitute a value for
 
 | Method | Path |
 |---|---|
-| `GET` | `/` |
-| `DELETE` | `/api/auth/session` |
-| `POST` | `/api/auth/session` |
 | `POST` | `/api/chat` |
 | `POST` | `/api/chat/stream` |
 | `POST` | `/api/chat/{session_id}/cancel` |
@@ -134,6 +131,7 @@ Parameterized names are part of the contract; clients may substitute a value for
 | `POST` | `/api/webhooks/register` |
 | `POST` | `/api/webhooks/test` |
 | `POST` | `/mcp` |
+| `GET` | `/openapi.json` |
 
 ## Compatibility contract
 

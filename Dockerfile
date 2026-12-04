@@ -1,6 +1,6 @@
 # OpenKyrozen Docker Image
 # Build:  docker build -t openkyrozen .
-# Run:    docker run -p 8000:8000 -v kyrozen-data:/data openkyrozen
+# Run:    docker run -e KYROZEN_SERVER_TOKEN -p 127.0.0.1:8000:8000 -v kyrozen-data:/data openkyrozen
 
 FROM python:3.12-slim
 
@@ -34,11 +34,11 @@ USER kyrozen
 
 VOLUME ["/data"]
 
-# Expose web server port
+# Expose the API port
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=3)"
+    CMD python -c "import os, urllib.request; token = os.environ.get('KYROZEN_SERVER_TOKEN', '').strip(); req = urllib.request.Request('http://127.0.0.1:8000/api/health', headers={'Authorization': 'Bearer ' + token} if token else {}); urllib.request.urlopen(req, timeout=3).close()"
 
-# Default: run web server
-CMD ["python", "-m", "openkyrozen.interfaces.web.app", "--project", "/app", "--host", "0.0.0.0", "--port", "8000"]
+# Default: run the HTTP API
+CMD ["kyrozen-api", "--project", "/app", "--host", "0.0.0.0", "--port", "8000"]

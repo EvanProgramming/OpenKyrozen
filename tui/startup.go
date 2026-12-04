@@ -8,6 +8,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -20,7 +21,7 @@ func initialModel(project string, global bool) model {
 	input.Prompt = "› "
 	input.CharLimit = 12_000
 	input.ShowLineNumbers = false
-	input.SetHeight(3)
+	input.SetHeight(1)
 	input.SetWidth(60)
 	input.Focus()
 	inputStyles := input.Styles()
@@ -51,9 +52,6 @@ func initialModel(project string, global bool) model {
 	projectInput.Placeholder = "Project directory"
 	projectInput.CharLimit = 4096
 	projectInput.SetStyles(apiStyles)
-	transcript := viewport.New()
-	transcript.MouseWheelEnabled = true
-	transcript.MouseWheelDelta = mouseWheelScrollStep
 	approval := viewport.New()
 	approval.MouseWheelEnabled = true
 	approval.MouseWheelDelta = mouseWheelScrollStep
@@ -61,16 +59,13 @@ func initialModel(project string, global bool) model {
 		bridge:                    newBridge(),
 		project:                   project,
 		global:                    global,
-		view:                      transcript,
 		approvalView:              approval,
 		input:                     input,
 		apiInput:                  apiInput,
 		graphInput:                graphInput,
 		projectInput:              projectInput,
-		screen:                    screenSplash,
+		screen:                    screenChat,
 		status:                    "Starting the workspace…",
-		splashStarted:             time.Now(),
-		cursorVisible:             true,
 		followTail:                true,
 		reducedMotion:             reducedMotion,
 		showToolDetails:           settings.ShowToolDetails,
@@ -87,11 +82,7 @@ func initialModel(project string, global bool) model {
 }
 
 func (m model) Init() tea.Cmd {
-	cmds := []tea.Cmd{startBackend(m.bridge)}
-	if !m.reducedMotion {
-		cmds = append(cmds, motionTick())
-	}
-	return tea.Batch(cmds...)
+	return startBackend(m.bridge)
 }
 
 func startBackend(b *bridge) tea.Cmd {
@@ -133,7 +124,27 @@ func isUpdateStatus(line backendLineMsg) bool {
 	return line.err == nil && stringValue(line.event, "event") == "status" && stringValue(line.event, "state") == "updating"
 }
 
+func bindsConversation(command string, payload map[string]any) bool {
+	if command == "navigate" {
+		return true
+	}
+	if command != "command" {
+		return false
+	}
+	words := strings.Fields(strings.TrimPrefix(strings.ToLower(stringValue(payload, "name")), "/"))
+	return len(words) > 0 && (words[0] == "new" || (len(words) > 1 && (words[0] == "project" || words[0] == "session")))
+}
+
 func (m *model) send(command string, payload map[string]any) {
+	if m.navigationRequest != "" {
+		m.status = "Waiting for workspace navigation…"
+		return
+	}
+	changesConversation := bindsConversation(command, payload)
+	if changesConversation && (m.activeTurn != "" || m.busy) {
+		m.status = "Wait for the current turn before changing chats."
+		return
+	}
 	if payload == nil {
 		payload = map[string]any{}
 	}
@@ -144,6 +155,8 @@ func (m *model) send(command string, payload map[string]any) {
 	}
 	if err := m.bridge.send(payload); err != nil {
 		m.setError(err.Error())
+	} else if changesConversation {
+		m.navigationRequest = stringValue(payload, "request_id")
 	}
 }
 

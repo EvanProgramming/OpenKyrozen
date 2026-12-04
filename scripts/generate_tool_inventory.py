@@ -42,7 +42,7 @@ def runtime_routes(server: Any) -> list[tuple[str, str]]:
     """Return the documented HTTP routes registered by the FastAPI app."""
     rows: set[tuple[str, str]] = set()
     for route in server.app.routes:
-        if route.path != "/" and not route.path.startswith("/api/") and route.path != "/mcp":
+        if not route.path.startswith("/api/") and route.path not in {"/mcp", "/openapi.json"}:
             continue
         for method in (route.methods or set()) - {"HEAD", "OPTIONS"}:
             rows.add((method, route.path))
@@ -88,7 +88,7 @@ def render_inventory() -> str:
         f"- Built-in runtime tools: **{len(tools)}**",
         f"- Names with the `git_` prefix: **{git_count}**",
         "- The CLI Action contract is a plain string in the `args` field.",
-        "- Web and MCP exposure is filtered by the configured capability profile.",
+        "- REST and MCP exposure is filtered by the configured capability profile.",
         "",
         "| Tool | Capability | Side effects | Parallel safe | Plain-string Action contract | MCP object input schema |",
         "|---|---|---|---|---|---|",

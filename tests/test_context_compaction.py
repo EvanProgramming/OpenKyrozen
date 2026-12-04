@@ -385,11 +385,7 @@ class ContextApiTests(unittest.TestCase):
     def _history_stub(self):
         return SimpleNamespace(current=lambda: None)
 
-    def test_api_sse_ui_and_restore_expose_content_free_context_status(self):
-        self.assertIn('id="context-display"', server.CHAT_HTML)
-        self.assertIn('id="context-breakdown"', server.CHAT_HTML)
-        self.assertIn("function renderContext", server.CHAT_HTML)
-
+    def test_api_sse_and_restore_expose_content_free_context_status(self):
         def run(session, _message, **_kwargs):
             session["context"] = dict(self.context)
             return "ok"

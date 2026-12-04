@@ -1,6 +1,6 @@
 # Command and keyboard reference
 
-The Rich command loop, Bubble Tea TUI, and web UI share the agent modes and durable runtime, but their keyboard and session controls differ. Slash commands are entered in the conversation input. A slash in the middle of a sentence, URL, filesystem path, or code is ordinary text. In the terminal UI, press `/` at the beginning of a line to open command suggestions; type to filter, use arrows to choose, and Enter to insert the selection.
+The Rich command loop and Bubble Tea TUI share agent modes and durable sessions. Slash commands are entered in the conversation input. A slash in the middle of a sentence, URL, filesystem path, or code is ordinary text. In the terminal UI, press `/` at the beginning of a line to open command suggestions; type to filter, use arrows to choose, and Enter to insert the selection.
 
 ## Launch commands
 
@@ -11,7 +11,7 @@ The Rich command loop, Bubble Tea TUI, and web UI share the agent modes and dura
 | `kyrozen --global` | Explicitly use the global workspace. |
 | `kyrozen --init` | Run the legacy one-shot configuration and memory setup flow. |
 | `kyrozen --version`, `kyrozen --help` | Show version or supported options without starting an interactive turn. |
-| `kyrozen-web --host HOST --port PORT [--project PATH]` | Start the web application. Bind to loopback for local use; set a server token for a non-loopback bind. |
+| `kyrozen-api --host HOST --port PORT [--project PATH]` | Start the HTTP API for REST, SSE, webhooks, and MCP. Bind to loopback for local use; set a server token for a non-loopback bind. |
 | `kyrozen-backend` | Start the JSON-lines backend used to connect the terminal UI. |
 | `kyrozen migrate v1 [SOURCE]` | Import a legacy Chroma memory directory into the configured SQLite store. Default source: `./chroma_memory`. |
 | `kyrozen learning benchmark [OPTIONS]` | Run the deterministic learning benchmark; see [self-learning](self-evolution.md#benchmark-replay). |
@@ -34,6 +34,8 @@ The Bubble Tea terminal binary is normally selected by the installer. `KYROZEN_D
 | `/model [name\|auto]` | Pin one main-agent model or restore automatic simple/complex selection. |
 | `/custom-provider list\|create\|edit <name>\|use <name>\|remove <name>` | Manage named OpenAI-compatible profiles; API keys are masked and encrypted locally. |
 | `/api_key` | Set the active provider credential. `/key` is an alias. |
+| `/help`, `/instructions` | Read terminal controls or the instructions loaded for the current workspace. |
+| `/queue` | Review, edit, withdraw, or resume queued follow-ups. |
 | `/settings` | Open terminal preferences. |
 | `/update` | Update installed Python and TUI components; restart after a successful update when prompted. |
 | `/quit` | Exit. `/exit` is an alias. |

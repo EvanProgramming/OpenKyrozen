@@ -138,17 +138,13 @@ class FastModeTests(unittest.TestCase):
         self.assertIsNone(result)
         request.assert_not_called()
 
-    def test_web_and_tui_controls_keep_key_out_of_replies(self):
+    def test_api_and_tui_controls_keep_key_out_of_replies(self):
         with tempfile.TemporaryDirectory() as directory, ExitStack() as sqlite_owners:
             memory = sqlite_owners.enter_context(closing(MemoryBank(Path(directory) / "state.sqlite3", workspace_id="fast-web")))
             client = TestClient(server.app)
             original_sessions = server._sessions
             server._sessions = {}
             try:
-                page = client.get("/")
-                self.assertIn('id="fast-select"', page.text)
-                self.assertIn("Kev-0.8B", page.text)
-                self.assertIn('id="decision-assist-select"', page.text)
                 with patch.object(server._agent.current_session, "memory", memory), \
                         patch.object(server._agent.fast_mode, "save_jev_key") as save, \
                         patch.object(server._agent.fast_mode, "jev_key", return_value="test-key"), \

@@ -4,7 +4,7 @@ import json
 import asyncio
 
 from fastapi import FastAPI, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 import uvicorn
 
 async def api_v2_learning(self, status: str | None = None, profile: str | None = None, limit: int = 50):

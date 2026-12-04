@@ -30,20 +30,12 @@ var (
 	softStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color(offWhite))
 	mutedStyle = lipgloss.NewStyle().Foreground(lipgloss.Color(muted))
 	ruleStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color(border))
-	quietStyle = lipgloss.NewStyle().Background(lipgloss.Color(deep)).Padding(0, 1)
 	focusStyle = lipgloss.NewStyle().Background(lipgloss.Color(surface)).BorderBottom(true).BorderForeground(lipgloss.Color(cyan)).Padding(0, 1)
-	modalStyle = lipgloss.NewStyle().Background(lipgloss.Color(surface)).Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color(border)).Padding(1, 2)
 
-	contextStyle    = lipgloss.NewStyle().Background(lipgloss.Color(deep))
-	badgeStyle      = lipgloss.NewStyle().Foreground(lipgloss.Color(cyan)).Background(lipgloss.Color(surfaceHi)).Bold(true).Padding(0, 1)
-	sectionStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color(muted)).Bold(true)
-	assistantStyle  = lipgloss.NewStyle().BorderLeft(true).BorderForeground(lipgloss.Color(border)).PaddingLeft(1)
-	userStyle       = lipgloss.NewStyle().Background(lipgloss.Color(surface)).BorderLeft(true).BorderForeground(lipgloss.Color(cyan)).Padding(0, 1)
-	thinkingStyle   = lipgloss.NewStyle().BorderLeft(true).BorderForeground(lipgloss.Color(amber)).PaddingLeft(1)
-	receiptBoxStyle = lipgloss.NewStyle().Background(lipgloss.Color(deep)).Padding(0, 1)
-	paletteStyle    = lipgloss.NewStyle().Background(lipgloss.Color(surface)).Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color(border)).Padding(0, 1)
-	composerStyle   = lipgloss.NewStyle().Background(lipgloss.Color(deep)).Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color(border)).Padding(0, 1)
-	activityStyle   = lipgloss.NewStyle().Background(lipgloss.Color(deep)).BorderLeft(true).BorderForeground(lipgloss.Color(border)).PaddingLeft(1)
+	contextStyle  = lipgloss.NewStyle().Background(lipgloss.Color(deep))
+	sectionStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color(muted)).Bold(true)
+	paletteStyle  = lipgloss.NewStyle().Background(lipgloss.Color(surface)).Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color(border)).Padding(0, 1)
+	composerStyle = lipgloss.NewStyle().Background(lipgloss.Color(deep)).Padding(0, 1)
 
 	amberStyle = lipgloss.NewStyle().Foreground(lipgloss.Color(amber))
 	greenStyle = lipgloss.NewStyle().Foreground(lipgloss.Color(green))
@@ -55,6 +47,10 @@ func colorPtr(value string) *string { return &value }
 func kyrozenMarkdownStyles() ansi.StyleConfig {
 	style := glamourstyles.DarkStyleConfig
 	style.Document.Color = colorPtr(white)
+	margin := uint(0)
+	style.Document.Margin = &margin
+	style.Document.BlockPrefix = ""
+	style.Document.BlockSuffix = ""
 	style.Paragraph.Color = colorPtr(white)
 	style.Text.Color = colorPtr(white)
 	style.Heading.Color = colorPtr(cyan)
@@ -121,7 +117,7 @@ func fillBackground(content string, width, height int) string {
 	}
 	style := lipgloss.NewStyle().Background(lipgloss.Color(ink)).Foreground(lipgloss.Color(white)).Width(width).MaxWidth(width)
 	for index, line := range lines {
-		lines[index] = style.Render(line)
+		lines[index] = style.Render(clipRow(line, width))
 	}
 	return strings.Join(lines, "\n")
 }

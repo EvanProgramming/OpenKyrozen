@@ -1,12 +1,16 @@
-# Web, REST, streaming, webhooks, and MCP
+# HTTP API, streaming, webhooks, and MCP
 
-The browser UI is unmaintained. For interactive use, start the terminal UI with `kyrozen`.
-
-`kyrozen-web` serves the browser UI and API through the same runtime, workspace, SQLite store, permission gates, provider configuration, and tool adapters used by the terminal. Bind to loopback for local use:
+Start `kyrozen` for interactive terminal sessions. Integrations use `kyrozen-api` to access the same runtime, workspace, SQLite store, and permission gates over HTTP. The compatibility command `kyrozen-web` also works and is the name shipped in v3.0.0.
 
 ```sh
-kyrozen-web --host 127.0.0.1 --port 8000
+kyrozen-api --host 127.0.0.1 --port 8000
+```
+
+In another terminal, request service health and the JSON OpenAPI schema:
+
+```sh
 curl http://127.0.0.1:8000/api/health
+curl http://127.0.0.1:8000/openapi.json
 ```
 
 The [generated runtime inventory](tool-inventory.md) is authoritative for every live HTTP method/path, tool, capability label, and MCP input schema. This guide explains common payloads and the shared boundaries. `server:app` remains an import-compatible application object; lifecycle setup is performed when the ASGI application starts.
@@ -20,8 +24,6 @@ Authorization: Bearer <server-token>
 ```
 
 or `X-Kyrozen-Token: <server-token>`. The token is compared as a secret. Do not put it in a URL, client-side source, logs, or a public curl example. To bind beyond loopback, always configure it; otherwise direct non-loopback API requests receive HTTP 503. Use HTTPS through a trusted reverse proxy for remote traffic.
-
-The browser login endpoint accepts `POST /api/auth/session` with `{"token":"..."}` and returns `{"authenticated":true}` plus a short-lived HttpOnly, SameSite=Strict cookie when a token is configured. `DELETE /api/auth/session` revokes that in-memory cookie and clears it. This browser session does not issue a bearer token for scripts. If no server token is set, login returns authenticated for local UI startup.
 
 REST handlers expect JSON objects for JSON bodies. Invalid JSON or a non-object body returns 400. Session IDs are at most 128 characters and allow letters, digits, `_`, `.`, `:`, and `-`. Chat messages are limited to 12,000 characters. Profiles are `auto`, `coder`, or `researcher`. The web process assigns one server actor (`KYROZEN_SERVER_ACTOR`); a request body cannot select another private user.
 
@@ -68,7 +70,8 @@ All protected routes require the authentication above. Exact parameter spelling 
 
 | Route group | Operations and effects |
 |---|---|
-| Health and UI: `/`, `/manifest.json`, `/api/health` | Serve the chat page/PWA manifest or report service health. Health is authenticated when a server token is configured. |
+| Health: `/api/health` | Report service and provider status. Requires authentication when a server token is configured. |
+| Schema: `/openapi.json` | Retrieve the public JSON API description. |
 | Cost: `/api/cost`, `/api/cost/reset` | Read usage/cost for a requested supported scope or reset selected local counters. Reset is a destructive local bookkeeping action, not a provider refund. |
 | Decisions: `/api/v2/decision-assist`, `/api/v2/system-one/diagnostics`, `/api/v2/fast/diagnostics` | Read backend state and session-scoped decision/usage diagnostics. A diagnostic query can initialize the named session. |
 | Memory: `/api/memory`, `/api/v2/memory`, `/api/v2/memory/claims` | Read or create scoped claims and inspect/delete a particular claim. Creation is a durable write. Deletion deactivates the claim and handles dependent learning state; it is not a database wipe. |

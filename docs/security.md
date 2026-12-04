@@ -29,11 +29,11 @@ Downloaded skills and plugins execute or influence behavior according to their i
 
 ## Server authentication
 
-Loopback web requests may be made without a token. If `KYROZEN_SERVER_TOKEN` is set, API and MCP callers must send it as `Authorization: Bearer TOKEN` or `X-Kyrozen-Token: TOKEN`. The browser login route exchanges the configured token for a short-lived HttpOnly browser session; cookies are not API bearer tokens. Without a token, direct non-loopback requests are rejected.
+Direct loopback API requests may be made without a token. If `KYROZEN_SERVER_TOKEN` is set, API and MCP callers must send it as `Authorization: Bearer TOKEN` or `X-Kyrozen-Token: TOKEN`. Without a token, direct non-loopback requests are rejected.
 
 ```sh
 export KYROZEN_SERVER_TOKEN="a-long-random-secret"
-kyrozen-web --host 0.0.0.0 --port 8000
+kyrozen-api --host 0.0.0.0 --port 8000
 curl -H "Authorization: Bearer $KYROZEN_SERVER_TOKEN" \
   http://127.0.0.1:8000/api/health
 ```

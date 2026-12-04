@@ -10,20 +10,9 @@ import (
 
 var version = "3.0.0"
 
-var openKyrozenBanner = []string{
-	" ███  ████  █████ █   █ █   █ █   █ ████   ███  █████ █████ █   █",
-	"█   █ █   █ █     ██  █ █  █  █   █ █   █ █   █     █ █     ██  █",
-	"█   █ █   █ █     ██  █ █ █    █ █  █   █ █   █    █  █     ██  █",
-	"█   █ ████  ████  █ █ █ ██      █   ████  █   █   █   ████  █ █ █",
-	"█   █ █     █     █  ██ █ █     █   █ █   █   █  █    █     █  ██",
-	"█   █ █     █     █  ██ █  █    █   █  █  █   █ █     █     █  ██",
-	" ███  █     █████ █   █ █   █   █   █   █  ███  █████ █████ █   █",
-}
-
 type screen string
 
 const (
-	screenSplash         screen = "splash"
 	screenOnboarding     screen = "onboarding"
 	screenChat           screen = "chat"
 	screenProvider       screen = "provider"
@@ -52,6 +41,7 @@ type chatMessage struct {
 	status        string
 	toolAction    string
 	toolDetail    string
+	toggleDetails bool
 	streaming     bool
 	rendered      string
 	renderedWidth int
@@ -106,17 +96,18 @@ type planStep struct {
 
 type planProposal struct {
 	planID, fingerprint, title, summary string
-	version                int
-	steps                  []planStep
+	version                             int
+	steps                               []planStep
 }
 
 type model struct {
+	workspaceUI
 	bridge                    *bridge
 	project                   string
 	global                    bool
 	width                     int
 	height                    int
-	view                      viewport.Model
+	view                      transcriptViewport
 	approvalView              viewport.Model
 	input                     textarea.Model
 	apiInput                  textinput.Model
@@ -146,6 +137,8 @@ type model struct {
 	navigation                []navigationGroup
 	navigationIndex           int
 	navigationOpen            bool
+	navigationFilter          string
+	navigationSearching       bool
 	navigationFocused         bool
 	pendingDeleteKind         string
 	pendingDeleteScopeID      string
@@ -201,12 +194,8 @@ type model struct {
 	approvalArgs              string
 	approvalDetailsComplete   bool
 	errorText                 string
-	splashFrame               int
-	splashStarted             time.Time
-	readyAt                   time.Time
 	backendReady              bool
 	motionFrame               int
-	cursorVisible             bool
 	thinkingText              string
 	taskFlashID               string
 	taskFlashTick             int
@@ -235,9 +224,7 @@ type githubAuthDoneMsg struct{ err error }
 type backendEventsMsg struct{ lines []backendLineMsg }
 
 const (
-	splashMinimumDuration = 2400 * time.Millisecond
-	readyHoldDuration     = 300 * time.Millisecond
-	mouseWheelScrollStep  = 5
+	mouseWheelScrollStep = 5
 )
 
 var uiSensitiveArgRE = regexp.MustCompile(`(?i)(api[_-]?key|secret|password|token)\s*[:=]\s*[^\s,;]+`)

@@ -39,7 +39,7 @@ You: accept the plan and fix the test
 You: search for the latest Python release and cite the source
 ```
 
-`kyrozen` opens the global workspace; `kyrozen --project /path/to/repo` binds a session to a project. The browser UI is unmaintained. To open the existing UI, run `kyrozen-web --host 127.0.0.1 --port 8000` and visit `http://127.0.0.1:8000`. Configure `KYROZEN_SERVER_TOKEN` before binding beyond loopback.
+`kyrozen` opens the global workspace; `kyrozen --project /path/to/repo` binds a session to a project. For HTTP integrations, a source install provides `kyrozen-api` (called `kyrozen-web` in v3.0.0). Use `GET /api/health` to check the server. Configure `KYROZEN_SERVER_TOKEN` before binding beyond loopback.
 
 The interaction modes make authority visible: Ask and Plan are read/network-only; Agent carries out explicitly requested or accepted work under capability and approval checks. Managed shell commands also use an available OS filesystem sandbox; see [security and permissions](docs/security.md) for supported backends and limitations.
 

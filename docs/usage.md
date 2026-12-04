@@ -10,11 +10,27 @@ kyrozen --project /path/to/repo # operate on a project
 kyrozen --global                # explicit spelling of the global mode
 ```
 
-The same choice is available in the web server:
+To use the same workspace through the API:
 
 ```bash
-kyrozen-web --project /path/to/repo --port 8000
+kyrozen-api --project /path/to/repo --port 8000
 ```
+
+## Work in the terminal
+
+On first launch, choose a provider, enter its key if prompted, choose a model, and review permissions. Open `/settings` later to change terminal preferences.
+
+| To | Use |
+| --- | --- |
+| Send a message, or queue it while Kyrozen works | Enter |
+| Add another line to your draft | Ctrl+J |
+| Find an action while keeping your draft | Ctrl+P, then type to filter |
+| Read earlier messages and return to the latest reply | Mouse wheel or PgUp/PgDn, then End |
+| Expand or collapse a tool result | Click its summary, or use Ctrl+R for the latest visible result |
+| Switch projects and chats | Ctrl+B |
+| Read project instructions or inspect tasks and usage | `/instructions`, `/tasks`, `/usage` |
+
+Open `/queue` to review follow-ups for the current chat. Enter edits the selected message, D removes it, and R resumes a paused queue. Drafts and queues are kept per chat while the terminal is open.
 
 ## Interaction modes
 
@@ -48,19 +64,18 @@ Set the preference with /mode auto, /mode ask, /mode plan, or /mode agent. Plan 
 
 Type / at the start of a line to open the command palette. A slash inside a URL, path, or normal sentence remains ordinary text.
 
-## Web mode
+## HTTP API
 
-The browser UI is unmaintained. Use `kyrozen` for interactive sessions in the terminal.
+Start the server with `kyrozen-api` from a source install. The v3.0.0 release names this command `kyrozen-web`. In another terminal, check its health:
 
 ```bash
-kyrozen-web
-open http://localhost:8000
+curl http://127.0.0.1:8000/api/health
 ```
 
 For LAN or container use, bind explicitly and set a token:
 
 ```bash
-KYROZEN_SERVER_TOKEN=change-me kyrozen-web --host 0.0.0.0 --port 8000
+KYROZEN_SERVER_TOKEN=change-me kyrozen-api --host 0.0.0.0 --port 8000
 ```
 
 See the [API guide](api.md) for authentication, streaming, and route details.

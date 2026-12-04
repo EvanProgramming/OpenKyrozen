@@ -78,13 +78,7 @@ uv tool install --python 3.12 --force --with fastapi --with uvicorn https://gith
 /quit                  退出
 ```
 
-浏览器界面已停止维护。日常使用请运行 `kyrozen` 打开终端界面。如需打开现有的网页界面，可运行以下命令。
-
-```bash
-kyrozen-web
-```
-
-默认打开 http://localhost:8000。若要操作指定项目，使用 kyrozen --project /path/to/project 或 kyrozen-web --project /path/to/project。直接运行 kyrozen 使用 ~/.kyrozen/workspace 全局工作区。
+交互使用请运行 `kyrozen`。若要从其他程序接入 REST、SSE 或 MCP，源码版可运行 `kyrozen-api`（v3.0.0 的命令为 `kyrozen-web`），再请求 `http://127.0.0.1:8000/api/health` 检查服务。通过 `--project /path/to/project` 绑定项目，默认使用 `~/.kyrozen/workspace` 全局工作区。
 
 ## OpenKyrozen 的主要能力
 
@@ -107,7 +101,7 @@ kyrozen-web
 | 命令、模式和工作区 | [使用指南](docs/usage.md) |
 | 运行时流程和安全边界 | [架构](docs/architecture.md) |
 | 服务商、环境变量和状态目录 | [配置](docs/configuration.md) |
-| Web、REST 和 MCP | [API 指南](docs/api.md) |
+| REST、SSE 和 MCP | [API 指南](docs/api.md) |
 | 命令、权限和本地数据 | [命令参考](docs/commands.md) · [安全](docs/security.md) · [存储](docs/memory-and-storage.md) |
 | 任务、恢复与扩展 | [任务](docs/tasks-and-automation.md) · [历史与回滚](docs/history-and-rollback.md) · [扩展](docs/extensions.md) |
 | 用量与常见问题 | [费用说明](docs/usage-and-cost.md) · [故障排查](docs/troubleshooting.md) |

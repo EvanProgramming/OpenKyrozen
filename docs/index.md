@@ -16,7 +16,7 @@ This index covers the current product guides, developer references, and dated en
 
 | Area | Guides |
 |---|---|
-| Safety and deployment | [Security and permissions](security.md) · [API, web, and MCP](api.md) · [Troubleshooting](troubleshooting.md) |
+| Safety and deployment | [Security and permissions](security.md) · [REST, SSE, webhooks, and MCP](api.md) · [Troubleshooting](troubleshooting.md) |
 | Data and outcomes | [Memory and storage](memory-and-storage.md) · [Tasks and automation](tasks-and-automation.md) · [History and rollback](history-and-rollback.md) · [Usage and cost](usage-and-cost.md) |
 | Tool execution | [Shell execution and process handles](shell-tools.md) · [Large tool outputs](tool-output-artifacts.md) |
 | Improvement and extension | [Self-learning](self-evolution.md) · [Extensions](extensions.md) · [Sub-agents](subagents.md) · [Project intelligence](native-project-intelligence.md) |

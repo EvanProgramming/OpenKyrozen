@@ -3,9 +3,7 @@ from __future__ import annotations
 import os
 import re
 import threading
-from importlib import resources
 from fastapi import FastAPI, Depends
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
 from openkyrozen import __version__
 from openkyrozen.tasks.scheduler import JobScheduler
 
@@ -14,16 +12,8 @@ class WebService:
         self._owns_application = application is None
         self._application = application
         self._scheduler_instance = None
-        self.app = FastAPI(title="OpenKyrozen API", description="Self-learning AI Agent — REST API + Web Chat", version=__version__)
+        self.app = FastAPI(title="OpenKyrozen API", version=__version__, docs_url=None, redoc_url=None)
         self._SERVER_TOKEN = os.environ.get("KYROZEN_SERVER_TOKEN", "").strip()
-
-        self._BROWSER_AUTH_COOKIE = "openkyrozen_browser_session"
-
-        self._BROWSER_AUTH_TTL_SECONDS = 3600
-
-        self._browser_auth_sessions: dict[str, float] = {}
-
-        self._browser_auth_lock = threading.RLock()
 
         self._CONFIGURED_SERVER_ACTOR = os.environ.get("KYROZEN_SERVER_ACTOR", "local").strip()
 
@@ -61,9 +51,6 @@ class WebService:
 
         self._WEBHOOK_SUMMARY_CHARS = 500
 
-        self.app.post('/api/auth/session')(self.api_auth_session)
-        self.app.delete('/api/auth/session')(self.api_auth_session_logout)
-        self.app.get('/', response_class=HTMLResponse)(self.chat_page)
         self.app.get('/api/v2/system-one/diagnostics', dependencies=[Depends(self.require_api_access)])(self.fast_diagnostics)
         self.app.get('/api/v2/fast/diagnostics', dependencies=[Depends(self.require_api_access)])(self.fast_diagnostics)
         self.app.get('/api/v2/decision-assist', dependencies=[Depends(self.require_api_access)])(self.decision_assist_status)
@@ -118,7 +105,6 @@ class WebService:
         self.app.post('/api/webhooks/register', dependencies=[Depends(self.require_api_access)])(self.register_webhook)
         self.app.get('/api/webhooks', dependencies=[Depends(self.require_api_access)])(self.list_webhooks)
         self.app.post('/api/webhooks/test', dependencies=[Depends(self.require_api_access)])(self.test_webhook)
-        self.app.get('/manifest.json')(self.pwa_manifest)
         self.app.on_event('startup')(self.startup)
         self.app.on_event('shutdown')(self.shutdown)
 
@@ -141,17 +127,13 @@ class WebService:
                 self._scheduler_instance.register_callback(name, self._run_scheduled_job)
         return self._scheduler_instance
 
-    @property
-    def CHAT_HTML(self):
-        return resources.files("openkyrozen.interfaces.web").joinpath("templates/chat.html").read_text(encoding="utf-8")
-
-    from openkyrozen.interfaces.web.auth import (_issue_browser_auth_session, _browser_auth_session_valid, _is_loopback_client, require_api_access, _sanitize_api_message, _audit_log_path, _audit, api_auth_session, api_auth_session_logout)
+    from openkyrozen.interfaces.web.auth import (_is_loopback_client, require_api_access, _sanitize_api_message, _audit_log_path, _audit)
 
     from openkyrozen.interfaces.web.tasks import (_execute_durable_task, _task_manager, _task_worker, _task_scopes, _recover_task_scopes, _run_task_worker_cycle, _run_scheduled_job, api_v2_tasks, api_v2_create_task, api_v2_resume_task, api_v2_schedules, api_v2_create_schedule, api_v2_disable_schedule)
 
     from openkyrozen.interfaces.web.chat import (_normalise_session_id, _normalise_profile, _normalise_memory_actor, _normalise_memory_context, _initialise_session_defaults, _set_memory_context, _actor_for_request, _get_or_create_session, _interaction_for_session, _history_for_session, _ensure_history_baseline, _public_history_node, _apply_chat_controls, _run_session_chat, _validate_message, _server_capabilities, _allowed_server_tools, _cost_summary, _cost_report, _json_object, api_chat, api_chat_stream, api_cancel_chat)
 
-    from openkyrozen.interfaces.web.pages import (chat_page, fast_diagnostics, decision_assist_status, pwa_manifest)
+    from openkyrozen.interfaces.web.diagnostics import fast_diagnostics, decision_assist_status
 
     from openkyrozen.interfaces.web.memory import (api_memory, api_v2_memory, api_v2_memory_claims, api_v2_create_memory_claim, api_v2_memory_claim, api_v2_memory_forget_claim)
 

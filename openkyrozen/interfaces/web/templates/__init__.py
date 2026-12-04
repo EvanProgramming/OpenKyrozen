@@ -1,1 +1,0 @@
-"""OpenKyrozen templates module."""

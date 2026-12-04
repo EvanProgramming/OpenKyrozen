@@ -77,6 +77,16 @@ def backend_fixture():
                 text = 'Action: ' + json.dumps({'action': 'spawn_agents', 'args': json.dumps({'assignments': assignments})})
             elif 'approval request' in latest:
                 text = 'Action: {"action":"git_reset","args":"--hard HEAD"}'
+            elif 'long transcript fixture' in latest:
+                # Distinct endpoints survive a terminal renderer that writes
+                # only differing cells when scrollback lines share a prefix.
+                text = '\n\n'.join(['松竹梅冬青', *(f'History marker {i:03}' for i in range(1, 79)), '江海河溪流'])
+            elif 'hold for follow-ups' in latest:
+                release = Path(os.environ['KYROZEN_TUI_ACCEPTANCE_EVENTS']).with_suffix('.release')
+                deadline = time.monotonic() + 20
+                while not release.exists() and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                text = 'Completed held turn.'
             else:
                 text = 'Fixture reply: ' + latest
             return text, None
@@ -156,11 +166,11 @@ def acceptance(binary: Path):
                    KYROZEN_BACKEND_COMMAND=str(command), KYROZEN_TUI_ACCEPTANCE_EVENTS=str(events_file),
                    TERM='xterm-256color')
         master, slave = pty.openpty()
+        initial_terminal_state = termios.tcgetattr(slave)
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 35, 120, 0, 0))
         process = subprocess.Popen([str(binary), 'onboarding', '--project', str(project)],
                                    stdin=slave, stdout=slave, stderr=slave, env=env, cwd=ROOT,
                                    start_new_session=True)
-        os.close(slave)
         terminal = bytearray()
 
         def drain(timeout=0.1):
@@ -214,15 +224,83 @@ def acceptance(binary: Path):
                 wait(lambda rows: sum(r.get('event') == 'status' and r.get('state') == 'ready'
                                       for r in rows) > ready_count, 'turn completion')
 
+        def exercise_terminal_input():
+            assert not termios.tcgetattr(slave)[3] & (termios.ECHO | termios.ICANON)
+            ready_count = sum(r.get('event') == 'status' and r.get('state') == 'ready' for r in events())
+            draft = 'draft 你好 [<65;60;20M'
+            send(b'draft ')
+            # Split both the escape introducer and its coordinates across PTY
+            # reads, with gaps longer than Bubble Tea's default escape timeout.
+            send(b'\x1b')
+            time.sleep(0.18)
+            send(b'[<65;')
+            time.sleep(0.45)
+            send(b'60;20M')
+            send(b'\x1b[<64;60;20M\x1b[<65;60;20M' * 32)
+            send(b'\x1b[200~')
+            for fragment in ('你'.encode()[:1], '你'.encode()[1:], '好 [<65;60;20M'.encode()):
+                send(fragment)
+                time.sleep(0.18)
+            send(b'\x1b[201~\r')
+            wait(lambda rows: any(r.get('input', {}).get('command') == 'submit' for r in rows),
+                 'PTY input received by backend')
+            received = next(r['input']['text'] for r in events() if r.get('input', {}).get('command') == 'submit')
+            assert received == draft, f'expected {draft!r}, backend received {received!r}'
+            wait(lambda rows: sum(r.get('event') == 'status' and r.get('state') == 'ready'
+                                  for r in rows) > ready_count, 'fragmented mouse and literal UTF-8 paste preserve draft')
+
+        def rendered_since(mark, text):
+            data = re.sub(rb'\x1b\[[0-?]*[ -/]*[@-~]', b'', terminal[mark:])
+            return text.encode() in data
+
+        def exercise_history_and_queue():
+            submit('long transcript fixture')
+            mark = len(terminal)
+            send(b'\x1b')
+            time.sleep(0.18)
+            send(b'[<64;60;20M' + b'\x1b[<64;60;20M' * 79)
+            wait(lambda _: rendered_since(mark, '松竹梅冬青') and rendered_since(mark, 'Latest'),
+                 'fragmented wheel burst scrolls to earlier history')
+            mark = len(terminal)
+            send(b'\x1b[F')
+            wait(lambda _: rendered_since(mark, '江海河溪流'), 'End returns to latest reply')
+
+            mark = len(terminal)
+            send(b'\x10')  # Ctrl+P
+            wait(lambda _: rendered_since(mark, 'Commands'), 'command palette')
+            send(b'usage\r')
+            wait(lambda _: rendered_since(mark, 'Session usage'), 'filtered command selection')
+            mark = len(terminal)
+            send(b'\x1b')
+            wait(lambda _: rendered_since(mark, '江海河溪流'), 'standalone Escape returns to conversation')
+
+            ready_count = sum(r.get('event') == 'status' and r.get('state') == 'ready' for r in events())
+            send(b'hold for follow-ups\r')
+            wait(lambda rows: any(r.get('input', {}).get('text') == 'hold for follow-ups' for r in rows),
+                 'held fixture turn')
+            mark = len(terminal)
+            send(b'first follow-up\rsecond follow-up\r/queue\r')
+            wait(lambda _: all(rendered_since(mark, label) for label in
+                               ('Queued follow-ups', 'first follow-up', 'second follow-up')),
+                 'queue lists both follow-ups during active turn')
+            assert not any(r.get('input', {}).get('text') in ('first follow-up', 'second follow-up') for r in events())
+            send(b'\x1b')
+            events_file.with_suffix('.release').touch()
+            wait(lambda rows: sum(r.get('event') == 'status' and r.get('state') == 'ready'
+                                  for r in rows) >= ready_count + 3, 'queued turns complete')
+            submissions = [r['input']['text'] for r in events() if r.get('input', {}).get('command') == 'submit']
+            assert submissions[-3:] == ['hold for follow-ups', 'first follow-up', 'second follow-up'], submissions[-3:]
+
         try:
-            wait(prompt('onboarding'), 'onboarding')
-            send(b'\r')
             wait(prompt('provider'), 'provider selection')
             send(b'\r')
-            wait(prompt('self_learning'), 'learning selection')
-            send(b'r')
+            wait(prompt('model'), 'model selection')
+            send(b'\r')
+            wait(prompt('permissions'), 'permission selection')
+            send(b'\r')
             wait(lambda rows: any(r.get('event') == 'onboarding_complete' for r in rows), 'setup completed')
             wait(lambda rows: any(r.get('event') == 'update_available' for r in rows), 'startup update notice')
+            exercise_terminal_input()
             submit('first conversation')
             first_session = next(r['session_id'] for r in events() if r.get('event') == 'ready' and r.get('session_id'))
             ready_count = sum(r.get('event') == 'ready' for r in events())
@@ -234,7 +312,7 @@ def acceptance(binary: Path):
             send(b'\x1b[B\r')  # Select the older chat.
             wait(lambda rows: any(r.get('input', {}).get('command') == 'navigate' and
                                  r['input'].get('session_id') == first_session for r in rows), 'chat switching')
-            send(b'\x02')
+            exercise_history_and_queue()
             submit('/mode agent')
             submit('/permissions full')
             if not any(r.get('event') == 'interaction' and
@@ -289,17 +367,30 @@ def acceptance(binary: Path):
                 os.kill(process.pid, signal.SIGWINCH)
                 wait(lambda rows: len(terminal) > previous, f'resize {width}x{height}')
             plain = re.sub(rb'\x1b\[[0-?]*[ -/]*[@-~]', b'', terminal).decode(errors='replace')
-            assert 'APPROVAL REQUIRED' in plain and 'Choose a provider' in plain
+            assert 'approval required' in plain.lower() and 'Choose a provider' in plain
             assert 'first conversation' in plain and 'second conversation' in plain
-            assert '2.0.5 available' in plain and 'Run /update' in plain
+            assert 'Update available' in plain and '/update' in plain
             send(b'\x1b')  # Dismiss the expected error/agent dialog before the next command.
             drain(0.3)
             send(b'/update\r')
             wait(lambda rows: any(r.get('event') == 'restart' for r in rows), 'update command requests restart')
             process.wait(timeout=10)
             assert process.returncode == 75
-            assert 'AGENTS' in plain and 'REVIEWER' in plain
-            print('TUI acceptance passed: startup update notice and command, onboarding, chat isolation, approvals, sub-agent updates/inspection/scrolling/cancellation, and 3 terminal sizes.')
+            restored = termios.tcgetattr(slave)
+            # macOS marks any pending input for reprocessing when canonical
+            # mode is restored. PENDIN is a transient kernel status bit.
+            for attributes in (restored, initial_terminal_state):
+                attributes[3] &= ~getattr(termios, 'PENDIN', 0)
+            assert restored == initial_terminal_state, 'TTY attributes changed after exit'
+            while select.select([master], [], [], 0)[0]:
+                drain(0)
+            for mode in (1049, 2004, 1002, 1006):
+                switches = [state for params, state in re.findall(rb'\x1b\[\?([0-9;]+)([hl])', terminal)
+                            if str(mode).encode() in params.split(b';')]
+                assert b'h' in switches and switches[-1] == b'l', f'terminal mode {mode} leaked: {switches}'
+            assert 'Agents' in plain and 'reviewer' in plain.lower()
+            print('TUI acceptance passed: onboarding, fragmented mouse and paste, history, queued follow-ups, '
+                  'commands, sessions, approvals, agents, updates, resize, and terminal restoration.')
         finally:
             if process.poll() is None:
                 try:
@@ -308,6 +399,7 @@ def acceptance(binary: Path):
                     pass
                 process.wait()
             os.close(master)
+            os.close(slave)
 
 
 if __name__ == '__main__':

@@ -20,7 +20,7 @@ Check that the selected provider name matches `/provider`, that its key is prese
 
 If the agent sees the wrong files, inspect `--project`, `KYROZEN_WORKSPACE_ROOT`, and `/project`; an existing session retains its original workspace. If an action is rejected, inspect the interaction mode, permission profile, required tool capability, and approval response. Ask/Plan cannot be made writable by model instructions.
 
-For HTTP 401, provide a valid bearer token or `X-Kyrozen-Token`. For a 503 on a non-loopback connection, configure `KYROZEN_SERVER_TOKEN` and restart the server. Browser authentication uses a short-lived browser cookie after login; it does not authorize unrelated API clients. Do not put the token in a query string.
+For HTTP 401, provide a valid bearer token or `X-Kyrozen-Token`. For a 503 on a non-loopback connection, configure `KYROZEN_SERVER_TOKEN` and restart the server. Do not put the token in a query string.
 
 ## Memory and learning
 

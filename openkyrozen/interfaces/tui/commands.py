@@ -22,6 +22,14 @@ def _command(self, name: str, args: Any, request_id: str) -> None:
         session = runtime.current_session
         cancelled = runtime.cancel_turn(session.session_id, user_id=session.memory.user_id)
         self.emit("response", request_id, text="Cancellation requested." if cancelled else "No active turn to cancel.")
+    elif command in {"/instructions", "instructions"}:
+        from openkyrozen.skills.instructions import load_instructions
+        for layer in load_instructions(runtime._get_workspace_root()):
+            content = _redact(layer["content"], limit=len(layer["content"]))
+            self.emit("instruction_source", request_id, path=layer["path"])
+            for start in range(0, len(content), 6000):
+                self.emit("instruction_text", request_id, text=content[start:start + 6000])
+        self.emit("instructions_complete", request_id)
     elif command in {"/quit", "/exit", "quit", "exit", "shutdown"}:
         self.stop()
     elif command in {"/provider", "provider"}:
@@ -110,11 +118,8 @@ def _command(self, name: str, args: Any, request_id: str) -> None:
             try:
                 mode = runtime.set_learning_policy(str(args.get("mode") or args["policy"]))
                 self.emit("response", request_id, text=f"learning mode: {mode}")
-                if args.get("onboarding") and self._onboarding_kind == "new":
-                    self._complete_onboarding(request_id)
-                else:
-                    self.emit("prompt", request_id, kind="self_learning", features=self._features(),
-                              runtime=runtime.learning_runtime(), cost_source=runtime.learning_cost_source())
+                self.emit("prompt", request_id, kind="self_learning", features=self._features(),
+                          runtime=runtime.learning_runtime(), cost_source=runtime.learning_cost_source())
             except ValueError as exc:
                 self.emit("error", request_id, text=str(exc))
         elif isinstance(args, Mapping) and args.get("feature") in runtime._SELF_LEARNING_FLAGS:
@@ -254,7 +259,10 @@ def _command(self, name: str, args: Any, request_id: str) -> None:
                     mode, jev_api_key=args.get("api_key") if isinstance(args, Mapping) else None,
                 )
                 self.emit("response", request_id, text=f"Permissions set to {state['permission_mode']}.")
-                self.interaction(request_id)
+                if self._onboarding_kind:
+                    self._complete_onboarding(request_id)
+                else:
+                    self.interaction(request_id)
             except (runtime.InteractionError, RuntimeError, OSError, ValueError) as exc:
                 self.emit("error", request_id, code="invalid_permissions", error=str(exc))
     elif command in {"/mode", "mode"}:
@@ -363,7 +371,7 @@ def _command(self, name: str, args: Any, request_id: str) -> None:
                 self._quiet_call(
                     runtime.restore_history, target["id"], confirm="rollback", expected_head=current["id"],
                 )
-                self.navigation(request_id)
+                self.navigation(request_id, replace_messages=True)
                 self.interaction(request_id)
                 self.graph_state(request_id)
                 self.usage(request_id)

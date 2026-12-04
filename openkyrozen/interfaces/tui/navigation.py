@@ -114,7 +114,7 @@ def _navigation_groups(self) -> list[dict[str, Any]]:
     return groups
 
 
-def navigation(self, request_id: str | None = None) -> None:
+def navigation(self, request_id: str | None = None, *, replace_messages: bool = False) -> None:
     runtime = self.agent
     context = runtime.get_launch_context()
     messages = []
@@ -130,7 +130,7 @@ def navigation(self, request_id: str | None = None) -> None:
         active_scope_id=runtime.interaction_workspace_id(context),
         scope=context.mode if context else "global",
         workspace=str(runtime._get_workspace_root()),
-        groups=self._navigation_groups(), messages=messages,
+        groups=self._navigation_groups(), messages=messages, replace_messages=replace_messages,
     )
 
 

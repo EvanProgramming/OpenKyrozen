@@ -78,13 +78,7 @@ uv tool install --python 3.12 --force --with fastapi --with uvicorn https://gith
 /quit                  終了する
 ```
 
-ブラウザー UI のメンテナンスは終了しました。通常は `kyrozen` でターミナル UI を起動してください。既存のブラウザー UI は次のコマンドで開けます。
-
-```bash
-kyrozen-web
-```
-
-既定の URL は http://localhost:8000 です。特定のプロジェクトを操作する場合は kyrozen --project /path/to/project または kyrozen-web --project /path/to/project を使います。通常の kyrozen は ~/.kyrozen/workspace のグローバルワークスペースを使います。
+対話操作には `kyrozen` を使います。外部プログラムから REST、SSE、MCP を利用するには、ソース版では `kyrozen-api`（v3.0.0 では `kyrozen-web`）を起動します。`http://127.0.0.1:8000/api/health` で状態を確認できます。`--project /path/to/project` で対象を指定でき、省略時は `~/.kyrozen/workspace` を使います。
 
 ## OpenKyrozen の要点
 
@@ -110,7 +104,7 @@ kyrozen-web
 | コマンド、権限、ローカルデータ | [コマンド一覧](docs/commands.md) · [セキュリティ](docs/security.md) · [ストレージ](docs/memory-and-storage.md) |
 | タスク、履歴、拡張機能 | [タスク](docs/tasks-and-automation.md) · [履歴とロールバック](docs/history-and-rollback.md) · [拡張機能](docs/extensions.md) |
 | 使用量、費用、トラブル対応 | [使用量](docs/usage-and-cost.md) · [トラブルシューティング](docs/troubleshooting.md) |
-| Web、REST、MCP | [API ガイド](docs/api.md) |
+| REST、SSE、MCP | [API ガイド](docs/api.md) |
 | 自動サブエージェント、独立コンテキスト、相互検証 | [サブエージェントガイド](docs/subagents.md) |
 | 自己学習、メモリ、証拠 | [自己学習ガイド](docs/self-evolution.md) |
 | Jev Decision と校正された証拠 | [Jev Decision](docs/decision-assist-validation.md) · [System One](docs/system-one-benchmark.md) |
