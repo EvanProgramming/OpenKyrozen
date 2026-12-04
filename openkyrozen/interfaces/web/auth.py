@@ -4,40 +4,9 @@ import os
 import time
 import hmac
 import ipaddress
-import secrets
 from pathlib import Path
 
-from fastapi import FastAPI, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
-import uvicorn
-
-def _issue_browser_auth_session(self) -> str:
-    service = self
-    """Issue a short-lived, HttpOnly browser session without retaining the server token."""
-    now = time.time()
-    value = secrets.token_urlsafe(32)
-    with service._browser_auth_lock:
-        expired = [key for key, deadline in service._browser_auth_sessions.items() if deadline <= now]
-        for key in expired:
-            service._browser_auth_sessions.pop(key, None)
-        service._browser_auth_sessions[value] = now + service._BROWSER_AUTH_TTL_SECONDS
-    return value
-
-
-def _browser_auth_session_valid(self, request: Request) -> bool:
-    service = self
-    value = request.cookies.get(service._BROWSER_AUTH_COOKIE, "")
-    if not value:
-        return False
-    now = time.time()
-    with service._browser_auth_lock:
-        deadline = service._browser_auth_sessions.get(value)
-        if deadline is None:
-            return False
-        if deadline <= now:
-            service._browser_auth_sessions.pop(value, None)
-            return False
-        return True
+from fastapi import HTTPException, Request
 
 
 def _is_loopback_client(self, request: Request) -> bool:
@@ -62,8 +31,6 @@ def require_api_access(self, request: Request) -> None:
         else:
             supplied = request.headers.get("x-kyrozen-token", "").strip()
         if hmac.compare_digest(supplied, service._SERVER_TOKEN):
-            return
-        if service._browser_auth_session_valid(request):
             return
         raise HTTPException(
             status_code=401,
@@ -106,36 +73,3 @@ def _audit(self, event: str, detail: str = "", user: str = "anonymous") -> None:
             f.write(f"[{ts}] [{user}] {event} | {detail}\n")
     except Exception:
         pass
-
-
-async def api_auth_session(self, request: Request):
-    service = self
-    """Exchange a user-entered server token for an HttpOnly browser session."""
-    if not service._SERVER_TOKEN:
-        return {"authenticated": True}
-    body = await service._json_object(request)
-    supplied = str(body.get("token", "")).strip()
-    if not hmac.compare_digest(supplied, service._SERVER_TOKEN):
-        service._audit("AUTH_FAILURE", "browser bootstrap rejected")
-        response = JSONResponse({"detail": "Invalid server token"}, status_code=401)
-        response.headers["WWW-Authenticate"] = "Bearer"
-        return response
-    cookie = service._issue_browser_auth_session()
-    response = JSONResponse({"authenticated": True})
-    response.set_cookie(
-        service._BROWSER_AUTH_COOKIE, cookie, max_age=service._BROWSER_AUTH_TTL_SECONDS,
-        httponly=True, secure=request.url.scheme == "https", samesite="strict", path="/",
-    )
-    return response
-
-
-async def api_auth_session_logout(self, request: Request):
-    service = self
-    """Revoke the current in-memory browser session and clear its cookie."""
-    value = request.cookies.get(service._BROWSER_AUTH_COOKIE, "")
-    if value:
-        with service._browser_auth_lock:
-            service._browser_auth_sessions.pop(value, None)
-    response = JSONResponse({"authenticated": False})
-    response.delete_cookie(service._BROWSER_AUTH_COOKIE, path="/")
-    return response

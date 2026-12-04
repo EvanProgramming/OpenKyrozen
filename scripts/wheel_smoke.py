@@ -14,6 +14,7 @@ import urllib.request
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 
@@ -43,16 +44,17 @@ def _install(python: Path, artifact: Path, extras: str, *, cwd: Path, env: dict[
     _run(command + [str(artifact) + extras], cwd=cwd, env=env)
 
 
-def _web_smoke(python: Path, *, cwd: Path, env: dict[str, str]) -> None:
+def _api_smoke(python: Path, *, cwd: Path, env: dict[str, str]) -> None:
     with socket.socket() as socket_probe:
         socket_probe.bind(("127.0.0.1", 0))
         port = socket_probe.getsockname()[1]
-    web_env = env | {"KYROZEN_SERVER_TOKEN": "installed-smoke-token"}
+    api_env = env | {"KYROZEN_SERVER_TOKEN": "installed-smoke-token"}
     url = f"http://127.0.0.1:{port}"
-    with (cwd / "web.log").open("w+") as log:
-        process = subprocess.Popen([str(python), "-m", "openkyrozen.interfaces.web.app",
+    executable = python.parent / ("kyrozen-api.exe" if os.name == "nt" else "kyrozen-api")
+    with (cwd / "api.log").open("w+") as log:
+        process = subprocess.Popen([str(executable),
                                     "--global", "--host", "127.0.0.1", "--port", str(port)],
-                                   cwd=cwd, env=web_env, stdout=log, stderr=log)
+                                   cwd=cwd, env=api_env, stdout=log, stderr=log)
         try:
             deadline = time.monotonic() + 45
             while time.monotonic() < deadline and process.poll() is None:
@@ -65,15 +67,16 @@ def _web_smoke(python: Path, *, cwd: Path, env: dict[str, str]) -> None:
                     time.sleep(0.2)
             else:
                 log.seek(0)
-                raise RuntimeError("Installed web startup failed:\n" + log.read())
-            with urllib.request.urlopen(url, timeout=5) as response:
-                assert b"OpenKyrozen" in response.read()
+                raise RuntimeError("Installed API startup failed:\n" + log.read())
+            with urllib.request.urlopen(url + "/openapi.json", timeout=5) as response:
+                paths = json.load(response)["paths"]
+                assert "/mcp" in paths and "/api/chat/stream" in paths and "/" not in paths
             try:
                 urllib.request.urlopen(url + "/api/health", timeout=5)
             except urllib.error.HTTPError as error:
                 assert error.code in {401, 403}
             else:
-                raise AssertionError("Installed web API did not enforce authentication")
+                raise AssertionError("Installed API did not enforce authentication")
         finally:
             process.terminate()
             try:
@@ -103,6 +106,9 @@ def main() -> int:
         wheels = sorted(Path(path) for path in glob.glob(str(dist / "*.whl")))
         if len(wheels) != 1:
             raise RuntimeError(f"expected one wheel, found {wheels}")
+
+        with zipfile.ZipFile(wheels[0]) as wheel:
+            assert not any(name.startswith("openkyrozen/interfaces/web/templates/") for name in wheel.namelist())
 
         _run([sys.executable, "-m", "venv", str(venv)], cwd=ROOT, env=base_env)
         bin_dir = venv / ("Scripts" if os.name == "nt" else "bin")
@@ -136,7 +142,7 @@ def main() -> int:
             raise RuntimeError(f"installed CLI did not bind the global root:\n{launched.stdout}{launched.stderr}")
 
         # Every shipped command and detached-worker module must resolve outside the source tree.
-        for command in ("kyrozen-backend", "kyrozen-web", "kyrozen-bootstrap-gh"):
+        for command in ("kyrozen-backend", "kyrozen-api", "kyrozen-web", "kyrozen-bootstrap-gh"):
             executable = bin_dir / (command + ".exe" if os.name == "nt" else command)
             _run([str(executable), "--help"], cwd=caller, env=env)
         backend = _run([str(bin_dir / ("kyrozen-backend.exe" if os.name == "nt" else "kyrozen-backend"))],
@@ -146,7 +152,9 @@ def main() -> int:
             raise RuntimeError(f"installed JSONL backend did not become ready: {events}")
         _run([str(python), "-c", "import openkyrozen.learning.worker; import server; assert server.app.state.service._application is None"], cwd=caller, env=env)
         _run([str(python), "-m", "openkyrozen.learning.worker"], cwd=caller, env=env)
-        _web_smoke(python, cwd=caller, env=env)
+        _api_smoke(python, cwd=caller, env=env)
+        _run([str(python), str(ROOT / "scripts" / "api_workflow_acceptance.py"), "--installed"],
+             cwd=caller, env=env)
 
         probe_code = """
 import tempfile
@@ -156,7 +164,7 @@ _application = build_application(surface="cli")
 main = _application.runtime
 from openkyrozen.interfaces.web.service import WebService
 server = WebService(_application)
-assert any(r.path == "/api/auth/session" and "POST" in (r.methods or set()) for r in server.app.routes)
+assert server.app.docs_url is None and server.app.redoc_url is None
 from openkyrozen.persistence.store import EventStore
 from openkyrozen.tasks.engine import TaskManager
 
@@ -215,7 +223,7 @@ print("installed artifact auth/task behavior passed")
         _install(sdist_python, sdists[0], "[web]", cwd=caller, env=base_env)
         _run([str(sdist_bin / ("kyrozen.exe" if os.name == "nt" else "kyrozen")), "--help"], cwd=caller, env=env)
         _run([str(sdist_python), "-c", probe_code], cwd=caller, env=env)
-        _web_smoke(sdist_python, cwd=caller, env=env)
+        _api_smoke(sdist_python, cwd=caller, env=env)
 
     print("Wheel and sdist installation smoke passed: all commands, resources and runtime contracts ran outside the checkout.")
     return 0

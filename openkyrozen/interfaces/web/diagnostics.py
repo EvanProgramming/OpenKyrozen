@@ -1,14 +1,6 @@
 from __future__ import annotations
 
-
-
-from fastapi import FastAPI, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
-import uvicorn
-
-async def chat_page(self):
-    service = self
-    return service.CHAT_HTML
+from fastapi import Request
 
 
 async def fast_diagnostics(self, request: Request, session_id: str):
@@ -37,15 +29,3 @@ async def fast_diagnostics(self, request: Request, session_id: str):
 async def decision_assist_status(self):
     service = self
     return service._agent.decision_assist_state()
-
-
-async def pwa_manifest(self):
-    service = self
-    return {
-        "name": "OpenKyrozen",
-        "short_name": "Kyrozen",
-        "start_url": "/",
-        "display": "standalone",
-        "background_color": "#050608",
-        "theme_color": "#00f0ff",
-    }

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-	"time"
 )
 
 func stringValue(event map[string]any, key string) string {
@@ -24,8 +23,47 @@ func stringList(value any) []string {
 	return result
 }
 
+// Close only a still-streaming row. A completed response already owns its row.
+func (m *model) finishInterruptedReply(message string) {
+	for i := len(m.messages) - 1; i >= 0; i-- {
+		if m.messages[i].streaming {
+			if m.messages[i].text != "" {
+				m.messages[i].text += "\n\n"
+			}
+			m.messages[i].text += message
+			m.messages[i].streaming = false
+			m.view.invalidate(i)
+			return
+		}
+	}
+}
+
 func (m *model) handleBackendEvent(event backendEvent) {
-	switch stringValue(event, "event") {
+	kind := stringValue(event, "event")
+	id := stringValue(event, "request_id")
+	// A bound-state snapshot sends navigation and interaction before ready.
+	// Deleting an inactive item instead finishes with a response.
+	if id != "" && id == m.navigationRequest && (kind == "ready" || kind == "response" || kind == "error") {
+		m.navigationRequest = ""
+	}
+	switch kind {
+	case "instruction_source", "instruction_text", "instructions_complete":
+		if id != m.instructionRequest || m.utility != "instructions" || m.screen != screenUtility {
+			return
+		}
+		if kind == "instruction_source" {
+			if m.instructionText != "" {
+				m.instructionText += "\n\n"
+			}
+			m.instructionText += stringValue(event, "path") + "\n"
+		}
+		if kind == "instruction_text" {
+			m.instructionText += stringValue(event, "text")
+		}
+		if kind == "instructions_complete" && m.instructionText == "" {
+			m.instructionText = "No instruction files apply to this workspace."
+		}
+		return
 	case "update_available":
 		m.availableVersion = stringValue(event, "version")
 	case "agents_reset", "agent_detail":
@@ -77,8 +115,28 @@ func (m *model) handleBackendEvent(event backendEvent) {
 			m.updateAgent(agent)
 			m.agentSelected = minInt(m.agentSelected, maxInt(0, len(m.agents)-1))
 		}
+	case "runtime_event":
+		if id != "" && id == m.activeTurn {
+			if runtime, ok := event["runtime_event"].(map[string]any); ok {
+				switch stringValue(runtime, "kind") {
+				case "turn.failed", "turn.cancelled":
+					m.conversation().paused = true
+				}
+			}
+		}
 	case "status":
 		state := stringValue(event, "state")
+		if state == "thinking" && boolValue(event, "busy") && m.activeTurn == "" {
+			m.activeTurn = id
+		}
+		if m.activeTurn != "" && id == m.activeTurn && !boolValue(event, "busy") && (state == "ready" || state == "waiting") {
+			m.activeTurn = ""
+			m.busy = false
+			if state == "waiting" {
+				m.conversation().paused = true
+				m.finishInterruptedReply(firstNonEmpty(stringValue(event, "message"), "Waiting for setup."))
+			}
+		}
 		m.status = firstNonEmpty(stringValue(event, "message"), state)
 		if state == "updating" {
 			m.updateInProgress = true
@@ -114,15 +172,11 @@ func (m *model) handleBackendEvent(event backendEvent) {
 		m.mainModel = stringValue(event, "main_model")
 		m.workspace = stringValue(event, "workspace")
 		m.startupBackup = stringValue(event, "backup_path")
-		m.activeSessionID = firstNonEmpty(stringValue(event, "session_id"), m.activeSessionID)
+		m.selectConversation(m.activeScopeID, stringValue(event, "session_id"))
 		m.status = "Ready"
 		m.busy = false
 		m.backendReady = true
-		m.readyAt = time.Now()
 		m.thinkingText = ""
-		if m.screen == screenSplash && (m.reducedMotion || m.canLeaveSplash(time.Now())) {
-			m.screen = screenChat
-		}
 	case "usage":
 		m.usageScope = firstNonEmpty(stringValue(event, "scope"), "workspace")
 		m.usageAttempts = numberValue(event["attempts"])
@@ -133,10 +187,10 @@ func (m *model) handleBackendEvent(event backendEvent) {
 	case "stream_delta":
 		m.busy, m.status = true, "Generating…"
 		m.thinkingText = ""
-		m.cursorVisible = true
 		text := stringValue(event, "text")
 		for i := len(m.messages) - 1; i >= 0; i-- {
 			if m.messages[i].role == "assistant" && m.messages[i].streaming {
+				m.view.invalidate(i)
 				m.messages[i].text += text
 				return
 			}
@@ -148,6 +202,10 @@ func (m *model) handleBackendEvent(event backendEvent) {
 		m.status = "Thinking…"
 	case "response":
 		text := stringValue(event, "text")
+		if m.activeTurn != "" && id != m.activeTurn && !m.updateInProgress {
+			m.messages = append(m.messages, chatMessage{role: "assistant", text: text})
+			return
+		}
 		if m.updateInProgress {
 			m.updateInProgress = false
 			m.errorText = firstNonEmpty(text, "The update did not complete.")
@@ -159,7 +217,8 @@ func (m *model) handleBackendEvent(event backendEvent) {
 		}
 		m.input.Placeholder = "Ask Kyrozen anything…"
 		for i := len(m.messages) - 1; i >= 0; i-- {
-			if m.messages[i].role == "assistant" && m.messages[i].streaming {
+			if m.messages[i].role == "assistant" && m.messages[i].streaming && (m.activeTurn == "" || m.activeTurn == id) {
+				m.view.invalidate(i)
 				m.messages[i].text, m.messages[i].streaming = text, false
 				m.messages[i].rendered = ""
 				m.messages[i].renderedWidth = 0
@@ -180,7 +239,7 @@ func (m *model) handleBackendEvent(event backendEvent) {
 		if receipt, ok := event["receipt"].(map[string]any); ok {
 			m.messages = append(m.messages, chatMessage{
 				role: "receipt", status: receiptStatus(receipt),
-				text: stringValue(receipt, "action"), toolAction: stringValue(receipt, "action"),
+				text: receiptSummary(receipt), toolAction: stringValue(receipt, "action"),
 				toolDetail: safeToolDetail(stringValue(receipt, "result")),
 			})
 		}
@@ -260,6 +319,28 @@ func (m *model) handleBackendEvent(event backendEvent) {
 			m.approvalDetailsComplete = true
 		}
 	case "error":
+		if id == m.activeTurn || m.activeTurn == "" {
+			m.conversation().paused = true
+		}
+		if id != "" && id == m.activeTurn {
+			m.finishInterruptedReply("Turn failed · " + firstNonEmpty(stringValue(event, "error"), "Backend error"))
+			// A submit rejected before the worker starts has no final idle event.
+			if stringValue(event, "code") == "busy" {
+				m.activeTurn = ""
+			}
+		}
+		if m.onboardingKind != "" {
+			switch stringValue(event, "code") {
+			case "model_setup_failed":
+				m.recoveryScreen = screenModel
+			case "provider_setup_failed", "invalid_provider":
+				m.recoveryScreen = screenProvider
+			case "api_key_setup_failed", "empty_api_key":
+				m.recoveryScreen = screenAPIKey
+			case "invalid_permissions":
+				m.recoveryScreen = screenPermissions
+			}
+		}
 		m.setError(firstNonEmpty(stringValue(event, "error"), "Backend error"))
 	case "exit":
 		m.status, m.busy = "Stopped", false
@@ -415,13 +496,13 @@ func parseWorkingPlan(value any) *workingPlanView {
 }
 
 func (m *model) applyNavigation(event backendEvent) {
-	if stringValue(event, "active_session_id") != m.activeSessionID || stringValue(event, "active_scope_id") != m.activeScopeID {
+	changed := stringValue(event, "active_session_id") != m.activeSessionID || stringValue(event, "active_scope_id") != m.activeScopeID
+	if changed {
 		m.agents = nil
 		m.agentSelected, m.agentScroll = 0, 0
 		m.workingPlan = nil
 	}
-	m.activeSessionID = stringValue(event, "active_session_id")
-	m.activeScopeID = stringValue(event, "active_scope_id")
+	m.selectConversation(stringValue(event, "active_scope_id"), stringValue(event, "active_session_id"))
 	m.workspace = firstNonEmpty(stringValue(event, "workspace"), m.workspace)
 	m.navigation = nil
 	if groups, ok := event["groups"].([]any); ok {
@@ -448,6 +529,10 @@ func (m *model) applyNavigation(event backendEvent) {
 			break
 		}
 	}
+	if !changed && !boolValue(event, "replace_messages") && len(m.messages) > 0 {
+		return
+	}
+	m.view.reset()
 	m.messages = nil
 	if messages, ok := event["messages"].([]any); ok {
 		for _, raw := range messages {
@@ -522,6 +607,8 @@ func (m *model) handlePrompt(event backendEvent) {
 		m.apiInput.Placeholder = firstNonEmpty(stringValue(event, "message"), "Enter Jev API key for protected full access")
 		m.apiInput.Focus()
 	case "provider":
+		m.pickerFilter = ""
+		m.pickerSearching = false
 		m.onboardingWaiting = false
 		m.providerList = nil
 		if providers, ok := event["providers"].([]any); ok {
@@ -532,13 +619,23 @@ func (m *model) handlePrompt(event backendEvent) {
 			}
 		}
 		m.providerIdx, m.screen = 0, screenProvider
+		for i, name := range m.providerList {
+			if name == stringValue(event, "current") {
+				m.providerIdx = i
+				break
+			}
+		}
+	case "permissions":
+		m.openPermissions(stringValue(event, "selected"))
 		m.startTransition()
 	case "model":
+		m.modelChoices = stringList(event["choices"])
 		m.modelPromptReturn = m.screen
 		m.modelPromptMessage = stringValue(event, "message")
 		m.apiInput.EchoMode = textinput.EchoNormal
 		m.apiInput.Reset()
-		m.apiInput.Placeholder = firstNonEmpty(stringValue(event, "current"), "model name or auto")
+		m.apiInput.Placeholder = "Model name or auto"
+		m.apiInput.SetValue(firstNonEmpty(stringValue(event, "current"), "auto"))
 		m.apiInput.Focus()
 		m.screen = screenModel
 		m.startTransition()

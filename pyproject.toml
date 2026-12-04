@@ -54,6 +54,7 @@ all = [
 [project.scripts]
 kyrozen = "openkyrozen.interfaces.cli.launcher:main"
 kyrozen-backend = "openkyrozen.interfaces.tui.backend:main"
+kyrozen-api = "openkyrozen.interfaces.web.app:main_entry"
 kyrozen-web = "openkyrozen.interfaces.web.app:main_entry"
 kyrozen-bootstrap-gh = "openkyrozen.tools.github_cli:main"
 
@@ -70,7 +71,6 @@ include-package-data = true
 include = ["openkyrozen*", "plugins*", "prompts*", "builtin_skills*"]
 
 [tool.setuptools.package-data]
-"openkyrozen.interfaces.web" = ["templates/*.html"]
 plugins = ["*.py"]
 prompts = ["*.md"]
 builtin_skills = ["manifest.json", "NOTICE.md", "*/SKILL.md", "*/skill.json", "*/LICENSE*", "*/NOTICE"]

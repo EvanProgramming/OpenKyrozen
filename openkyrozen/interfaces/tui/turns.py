@@ -29,7 +29,7 @@ def set_api_key(self, api_key: str, request_id: str | None = None) -> None:
                   main_model=config.model_main,
                   workspace=str(runtime._get_workspace_root()))
         if configured and self._onboarding_kind == "new":
-            self._prompt_onboarding_learning(request_id)
+            self.prompt_model(request_id)
         elif configured and self._onboarding_kind == "update":
             self._complete_onboarding(request_id)
         else:

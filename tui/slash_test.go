@@ -26,17 +26,17 @@ func TestCommandMatchesOnlyAtFirstNonWhitespaceCharacter(t *testing.T) {
 	}
 }
 
-func TestInteractionCommandsAreVisibleOnTheFirstPalettePage(t *testing.T) {
-	want := []string{"mode", "ask", "plan", "question", "agent"}
-	for index, name := range want {
-		if commands[index].name != name {
-			t.Fatalf("first palette page[%d] = %q, want %q", index, commands[index].name, name)
+func TestInteractionCommandsAreSearchableAndPaletteReportsItsPosition(t *testing.T) {
+	for _, name := range []string{"mode", "ask", "plan", "question", "agent"} {
+		matches := commandMatches("/" + name)
+		if len(matches) == 0 {
+			t.Fatalf("interaction command %q is missing", name)
 		}
 	}
 	m := initialModel(".", true)
 	m.palette = commandMatches("/")
 	view := m.paletteView(80)
-	if !strings.Contains(view, "1–5 OF ") || !strings.Contains(view, "↑↓ MORE") {
+	if !strings.Contains(view, "1–5 of ") || !strings.Contains(view, "↑↓ more") {
 		t.Fatalf("palette did not disclose hidden commands: %s", view)
 	}
 }

@@ -3,7 +3,6 @@ package main
 import (
 	tea "charm.land/bubbletea/v2"
 	"strings"
-	"time"
 )
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -46,49 +45,67 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// Capture wheel input while the TUI is active. Without mouse reporting,
 		// Warp and native terminals scroll their own screen instead of this
 		// viewport, which makes the full-screen app appear to disappear.
-		if m.screen == screenGraph {
+		if msg.Button != tea.MouseWheelUp && msg.Button != tea.MouseWheelDown {
+			break
+		}
+		step := 1
+		if msg.Button == tea.MouseWheelUp {
+			step = -1
+		}
+		if m.screen == screenUtility && m.editing {
+			break
+		}
+		if m.screen == screenUtility {
+			m.selected = minInt(maxInt(0, len(m.utilityRows())-1), maxInt(0, m.selected+step*3))
+		} else if m.screen == screenChat && m.navigationFocused && msg.Y >= m.sheetStartRow() {
+			m.navigationIndex = minInt(maxInt(0, len(m.navigationTargets())-1), maxInt(0, m.navigationIndex+step))
+		} else if m.screen == screenChat && len(m.palette) > 0 && m.overPalette(msg.Y) {
+			m.paletteIndex = minInt(len(m.palette)-1, maxInt(0, m.paletteIndex+step))
+		} else if m.screen == screenProvider || m.screen == screenSettings || m.screen == screenPermissions || m.screen == screenMode || m.screen == screenQuestion || m.screen == screenSelfLearning {
+			key := tea.KeyDown
+			if step < 0 {
+				key = tea.KeyUp
+			}
+			m.handleKey(tea.KeyPressMsg{Code: key})
+		} else if m.screen == screenAgents {
+			m.agentScroll = maxInt(0, m.agentScroll+3*step)
+		} else if m.screen == screenGraph {
 			if msg.Button == tea.MouseWheelUp {
 				m.graphZoom = minInt(5, m.graphZoom+1)
 			} else {
 				m.graphZoom = maxInt(-1, m.graphZoom-1)
 			}
-		} else if m.screen == screenPlan {
+		} else if m.screen == screenPlan && msg.Y >= m.sheetStartRow() {
 			if msg.Button == tea.MouseWheelUp {
 				m.scrollPlan(-3)
 			} else {
 				m.scrollPlan(3)
 			}
-		} else if m.screen == screenApproval {
+		} else if m.screen == screenApproval && msg.Y >= m.sheetStartRow() {
 			if msg.Button == tea.MouseWheelUp {
 				m.approvalView.ScrollUp(mouseWheelScrollStep)
 			} else {
 				m.approvalView.ScrollDown(mouseWheelScrollStep)
 			}
-		} else if m.screen == screenChat {
+		} else if m.screen == screenChat || m.screen == screenApproval || m.screen == screenPlan {
 			switch msg.Button {
 			case tea.MouseWheelUp:
 				m.view.ScrollUp(mouseWheelScrollStep)
 			case tea.MouseWheelDown:
 				m.view.ScrollDown(mouseWheelScrollStep)
 			default:
-				m.view, _ = m.view.Update(msg)
 			}
 			m.followTail = m.view.AtBottom()
 		}
 	case tea.MouseClickMsg:
-		if m.screen == screenChat && !m.busy && msg.Button == tea.MouseLeft {
-			if index := m.modeTabAt(msg.X, msg.Y); index >= 0 {
-				m.send("command", map[string]any{"name": "mode", "args": []string{"auto", "ask", "plan", "agent"}[index]})
-			} else if index := m.permissionTabAt(msg.X, msg.Y); index >= 0 {
-				m.send("command", map[string]any{"name": "permissions", "args": []string{"ask", "full_jev", "full"}[index]})
-			}
+		if m.screen == screenChat && msg.Button == tea.MouseLeft && m.overLatest(msg.X, msg.Y) {
+			m.followTail = true
+			m.view.GotoBottom()
+		} else if m.screen == screenChat && !m.navigationOpen && msg.Button == tea.MouseLeft {
+			m.toggleReceiptAt(msg.Y)
 		} else if m.screen == screenGraph && msg.Button == tea.MouseLeft {
 			nodes := m.visibleGraphNodes()
-			miniHeight := minInt(14, maxInt(8, maxInt(1, m.height-2)/3))
-			firstNodeRow := miniHeight + 5
-			if m.graphSearching {
-				firstNodeRow += 2
-			}
+			firstNodeRow := m.graphNodeStartRow()
 			index := msg.Y - firstNodeRow
 			if index >= 0 && index < len(nodes) {
 				m.graphSelected = index
@@ -102,20 +119,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.send("command", map[string]any{"name": "/github status"})
 	case backendExitMsg:
 		if m.screen != screenError {
-			m.status = "Backend stopped"
+			m.setError("Backend stopped. Restart Kyrozen to reconnect.")
 		}
+		if m.activeTurn != "" {
+			m.finishInterruptedReply("Backend disconnected.")
+		}
+		m.conversation().paused = true
+		m.backendReady = false
+		m.activeTurn = ""
+		m.navigationRequest = ""
 	case tickMsg:
-		now := time.Time(msg)
+		m.motionScheduled = false
 		m.motionFrame++
-		if m.screen == screenSplash {
-			m.splashFrame++
-			if m.reducedMotion || m.canLeaveSplash(now) {
-				m.screen = screenChat
-			}
-		}
-		if m.busy {
-			m.cursorVisible = !m.cursorVisible
-		}
 		if m.taskFlashTick > 0 {
 			m.taskFlashTick--
 			if m.taskFlashTick == 0 {
@@ -151,7 +166,21 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		case screenProject:
 			m.projectInput, cmd = m.projectInput.Update(msg)
+		case screenUtility:
+			if m.editing {
+				m.editor, cmd = m.editor.Update(msg)
+			} else if m.utility == "commands" {
+				m.filter += msg.Content
+				m.selected = 0
+			}
 		case screenChat:
+			if m.navigationFocused {
+				if m.navigationSearching {
+					m.navigationFilter += msg.Content
+					m.navigationIndex = 0
+				}
+				break
+			}
 			m.input, cmd = m.input.Update(msg)
 			m.refreshPalette()
 		}
@@ -159,26 +188,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmds = append(cmds, cmd)
 		}
 	}
+	m.dispatchNext()
 	m.syncViewport()
 	return m, tea.Batch(cmds...)
 }
 
-func (m model) canLeaveSplash(now time.Time) bool {
-	if !m.backendReady {
-		return false
-	}
-	started := m.splashStarted
-	ready := m.readyAt
-	return (started.IsZero() || now.Sub(started) >= splashMinimumDuration) &&
-		(ready.IsZero() || now.Sub(ready) >= readyHoldDuration)
-}
-
 func (m model) animating() bool {
-	return !m.reducedMotion && (m.screen == screenSplash || (m.screen == screenChat && len(m.messages) == 0) || m.updateInProgress || m.busy || m.hasRunningTask() || m.taskFlashTick > 0 || m.transitionTick > 0)
+	return !m.reducedMotion && (m.updateInProgress || m.busy || m.hasRunningTask() || m.taskFlashTick > 0 || m.transitionTick > 0)
 }
 
 func (m *model) maybeMotion(cmds *[]tea.Cmd) {
-	if m.animating() {
+	if m.animating() && !m.motionScheduled {
+		m.motionScheduled = true
 		*cmds = append(*cmds, motionTick())
 	}
 }

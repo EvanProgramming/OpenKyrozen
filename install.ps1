@@ -243,5 +243,6 @@ Write-Output ""
 Write-Output "Installation complete."
 Write-Output "  kyrozen                 Start the full-screen terminal UI"
 Write-Output "  kyrozen --project .     Work directly in the current project"
-Write-Output "  kyrozen-web             Start the local web server"
+$apiCommand = if (Test-Path (Join-Path $localBin "kyrozen-api.exe")) { "kyrozen-api" } else { "kyrozen-web" }
+Write-Output "  $apiCommand             Start the HTTP API server"
 Write-Output "The first kyrozen launch will open Bubble Tea onboarding for provider and self-learning setup; updates preserve existing settings. This installer never handles API keys."

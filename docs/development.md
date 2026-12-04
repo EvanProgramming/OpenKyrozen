@@ -12,6 +12,8 @@ make install
 
 Use Python 3.12 or 3.13. make install installs the full optional set and Chromium; make install-core is enough for the non-browser path.
 
+With Go installed, `make run` in an interactive terminal builds the TUI from this checkout and starts its Python backend in the project directory. The temporary binary is removed when the session exits.
+
 ## Checks
 
 ```bash
@@ -34,6 +36,7 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 make benchmark
 make wheel-smoke
 make agent-acceptance
+make api-acceptance
 make tui-test
 make tui-acceptance
 make docker-smoke

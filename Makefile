@@ -1,4 +1,4 @@
-.PHONY: install install-core run clean lint test test-core tui-test check docs-check shell-check benchmark agent-acceptance subagent-acceptance tui-acceptance wheel-smoke docker-smoke git-status git-diff git-log web
+.PHONY: install install-core run clean lint test test-core tui-test check docs-check shell-check benchmark agent-acceptance subagent-acceptance tui-acceptance wheel-smoke docker-smoke git-status git-diff git-log web api api-acceptance
 
 # Tests parse the benchmark target's stdout as JSON; do not inject GNU make's
 # recursive directory banners into that machine-readable output.
@@ -35,12 +35,22 @@ install: install-core
 
 run:
 	@command -v $(PYTHON) >/dev/null 2>&1 || { echo "Error: venv requires $(PYTHON). Run 'make install' with $(PYTHON) installed."; exit 1; }
-	$(VENV_PYTHON) -m openkyrozen.interfaces.cli.launcher --project .
+	@if [ -t 0 ] && [ -t 1 ] && [ "$${KYROZEN_DISABLE_TUI:-0}" != 1 ] && command -v go >/dev/null; then \
+		binary=$$(mktemp "$${TMPDIR:-/tmp}/openkyrozen-dev.XXXXXX") || exit 1; \
+		trap 'rm -f "$$binary"' EXIT; \
+		(cd tui && go build -o "$$binary" .) && \
+		KYROZEN_BACKEND_PYTHON="$(VENV_PYTHON)" KYROZEN_EXECUTION_SURFACE=tui \
+		KYROZEN_TUI_CAPABILITIES="$${KYROZEN_TUI_CAPABILITIES:-full}" "$$binary" --project .; \
+	else \
+		$(VENV_PYTHON) -m openkyrozen.interfaces.cli.launcher --project .; \
+	fi
 
 tui-test:
 	@if command -v go >/dev/null 2>&1; then (cd tui && go test ./...); else echo "Go toolchain not found; TUI tests skipped (install Go 1.27.1 or run install.sh)."; fi
 
-web:
+web: api
+
+api:
 	@command -v $(PYTHON) >/dev/null 2>&1 || { echo "Error: venv requires $(PYTHON)."; exit 1; }
 	$(VENV_PYTHON) -m pip install fastapi uvicorn -q && $(VENV_PYTHON) -m openkyrozen.interfaces.web.app --project .
 
@@ -90,6 +100,9 @@ benchmark:
 wheel-smoke:
 	$(VENV_PYTHON) -m pip install build -q
 	$(VENV_PYTHON) scripts/wheel_smoke.py
+
+api-acceptance:
+	$(VENV_PYTHON) scripts/api_workflow_acceptance.py
 
 agent-acceptance:
 	$(VENV_PYTHON) scripts/agent_workflow_acceptance.py

@@ -74,7 +74,7 @@ func agentIcon(agent map[string]any) string {
 
 func (m model) agentExplorer() string {
 	width := maxInt(1, m.width-2)
-	lines := []string{titleStyle.Render("AGENTS · independent contexts and verification")}
+	lines := []string{brandStyle.Render("Agents")}
 	if len(m.agents) == 0 {
 		lines = append(lines, "No delegated work in this chat.")
 	} else {
@@ -102,5 +102,5 @@ func (m model) agentExplorer() string {
 	end := minInt(len(wrapped), start+height)
 	body := strings.Join(wrapped[start:end], "\n")
 	footer := "←→ agent · ↑↓/PgUp/PgDn scroll · Enter inspect · c cancel · Esc/q back"
-	return lipgloss.NewStyle().Width(maxInt(1, m.width)).Height(maxInt(1, m.height)).MaxHeight(maxInt(1, m.height)).MaxWidth(maxInt(1, m.width)).Render(body + "\n" + compactText(footer, width))
+	return detailPage(strings.Split(body, "\n"), footer, width, m.height)
 }

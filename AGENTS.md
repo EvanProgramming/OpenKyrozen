@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-OpenKyrozen v3.0.0 is a Python 3.12–3.13 agent with terminal and web interfaces.
+OpenKyrozen v3.0.0 is a Python 3.12–3.13 agent with a terminal interface and an HTTP API.
 
 - `main.py` and `server.py` launch the packaged CLI and FastAPI server. Interface code lives in `openkyrozen/interfaces/` and the Go terminal UI lives in `tui/`.
 - `openkyrozen/agent/` owns the agent loop and execution receipts. `openkyrozen/tasks/` owns plans and task lifecycle, and `openkyrozen/learning/` owns self-learning.
@@ -21,7 +21,7 @@ Use Python 3.12 or 3.13; Python 3.14 is intentionally unsupported by the Makefil
 make install                         # create the full development environment
 make install-core                    # install the smaller development profile
 make run                             # start the terminal agent
-make web                             # install web extras and start the server
+make api                             # start the HTTP API server
 make check                           # quick syntax and tool-inventory checks
 make docs-check                      # check guides and the generated runtime inventory
 make lint                            # compile-based syntax checks

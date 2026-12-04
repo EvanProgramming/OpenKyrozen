@@ -46,7 +46,7 @@ jobs:
       - name: Run source release regressions
         run: |
           python -m unittest \
-            tests.test_server.ServerBoundaryTests.test_browser_token_bootstrap_uses_httponly_cookie_and_rejects_invalid_tokens \
+            tests.test_server.ServerBoundaryTests.test_api_token_headers_are_required_when_configured \
             tests.test_task_consistency.TaskConsistencyTests.test_multi_task_plan_reconciles_receipts_without_taskdone_and_survives_restart
 
       - name: Run clean installed-artifact smoke test
@@ -93,7 +93,7 @@ jobs:
           $bin = Join-Path $auditHome ".local\bin"
           & (Join-Path $bin "kyrozen.exe") --version
           & (Join-Path $bin "kyrozen.exe") --help *> $null
-          & (Join-Path $bin "kyrozen-web.exe") --help *> $null
+          & (Join-Path $bin "kyrozen-api.exe") --help *> $null
           $revision = & (Join-Path $auditHome ".kyrozen\bin\openkyrozen-tui.exe") --revision
           if ($revision -ne $env:RELEASE_TAG) { throw "Installed TUI revision does not match release" }
 
@@ -108,7 +108,7 @@ jobs:
           $bin = Join-Path $auditHome ".local\bin"
           & (Join-Path $bin "kyrozen.exe") --version
           & (Join-Path $bin "kyrozen.exe") --help *> $null
-          & (Join-Path $bin "kyrozen-web.exe") --help *> $null
+          & (Join-Path $bin "kyrozen-api.exe") --help *> $null
           $revision = & (Join-Path $auditHome ".kyrozen\bin\openkyrozen-tui.exe") --revision
           if ($revision -ne $env:RELEASE_TAG) { throw "Installed TUI revision does not match release" }
 
@@ -137,5 +137,5 @@ jobs:
           curl -fsSL "https://raw.githubusercontent.com/EvanProgramming/OpenKyrozen/$RELEASE_TAG/install.sh" | sh
           "$HOME/.local/bin/kyrozen" --version
           "$HOME/.local/bin/kyrozen" --help >/dev/null
-          "$HOME/.local/bin/kyrozen-web" --help >/dev/null
+          "$HOME/.local/bin/kyrozen-api" --help >/dev/null
           test "$("$HOME/.kyrozen/bin/openkyrozen-tui" --revision)" = "$RELEASE_TAG"

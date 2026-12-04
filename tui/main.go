@@ -1,7 +1,6 @@
 package main
 
 import (
-	tea "charm.land/bubbletea/v2"
 	"flag"
 	"fmt"
 	"os"
@@ -36,8 +35,7 @@ func main() {
 		m.onboardingKind = "new"
 		m.onboardingPreviousVersion = ""
 	}
-	p := tea.NewProgram(m)
-	finalModel, err := p.Run()
+	finalModel, err := runTerminal(m)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "OpenKyrozen TUI:", err)
 		os.Exit(1)

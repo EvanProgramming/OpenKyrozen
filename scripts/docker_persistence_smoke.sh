@@ -30,7 +30,8 @@ wait_for_server() {
     local response
 
     for _ in $(seq 1 90); do
-        if response="$(curl --silent --show-error --fail --max-time 3 \
+        if [[ "$(docker inspect --format '{{.State.Health.Status}}' "$container")" == healthy ]] \
+            && response="$(curl --silent --show-error --fail --max-time 3 \
             -H "Authorization: Bearer ${TOKEN}" \
             "http://127.0.0.1:${port}/api/health" 2>/dev/null)" \
             && python3 -c 'import json, sys; data = json.load(sys.stdin); raise SystemExit(0 if data.get("status") == "ok" and data.get("provider") == "ollama" else 1)' <<<"$response"; then
@@ -48,7 +49,7 @@ run_server() {
     local container="$1"
     local port="$2"
 
-    docker run --detach --name "$container" \
+    docker run --detach --health-interval=2s --name "$container" \
         --publish "127.0.0.1:${port}:8000" \
         --env KYROZEN_PROVIDER=ollama \
         --env KYROZEN_MODEL_MAIN=docker-smoke-model \

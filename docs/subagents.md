@@ -125,8 +125,8 @@ identicon. After the first cycle, names use suffixes such as `Evan2`, then
 
 ## Surfaces
 
-The TUI activity rail shows name/icon, specialty, objective, provider/model and
-state, including singleton reviewers. `/agents` or `Ctrl+E` opens inspection, including while a turn is running.
+Open the agent inspector with `/agents` or `Ctrl+E`, including while a turn is running.
+It shows each agent’s name, icon, specialty, assignment, provider/model and state.
 Use left/right to choose agents, arrows/PgUp/PgDn to scroll, Enter to load complete
 assignment/history/receipts/reviews, `c` to cancel and Esc/q to return to the
 composer. Reviewers have their own identity/icon in inspection. Snapshots and

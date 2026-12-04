@@ -228,9 +228,14 @@ case "$installed_version" in
 esac
 "$kyrozen_bin" --help >/dev/null
 
+api_command='kyrozen-api'
+if [ ! -x "$(dirname "$kyrozen_bin")/$api_command" ]; then
+    api_command='kyrozen-web'
+fi
+
 printf '%s\n' '' 'Installation complete.' \
   '  kyrozen                 Start the full-screen terminal UI' \
   '  kyrozen --project .     Work directly in the current project' \
-  '  kyrozen-web             Start the local web server' \
+  "  $api_command             Start the HTTP API server" \
   '' 'Restart your shell if the kyrozen command is not yet available.' \
   'The first kyrozen launch will open Bubble Tea onboarding for provider and self-learning setup; updates preserve existing settings. This installer never handles API keys.'

@@ -3,10 +3,8 @@ package main
 import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
-	"fmt"
 	"os/exec"
 	"strings"
-	"unicode"
 )
 
 func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
@@ -15,6 +13,23 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		return nil, true
 	}
 	if m.updateInProgress {
+		return nil, false
+	}
+	// A decision can arrive before the proposing worker releases its turn.
+	// Approval prompts are different: the worker is waiting for their reply.
+	if m.activeTurn != "" || m.navigationRequest != "" {
+		savingDecision := m.screen == screenUtility && m.editing && (m.utility == "answer" || m.utility == "revision") && key == "enter"
+		answering := m.screen == screenQuestion && (key == "enter" || key == "esc")
+		actingOnPlan := m.screen == screenPlan && (key == "enter" || key == "esc" || strings.EqualFold(key, "a") || strings.EqualFold(key, "c"))
+		if savingDecision || answering || actingOnPlan {
+			m.status = "Wait for the current turn to finish."
+			return nil, false
+		}
+	}
+	if m.screen == screenUtility {
+		return m.utilityKey(msg), false
+	}
+	if m.filterPicker(msg) {
 		return nil, false
 	}
 	if m.screen == screenOnboarding {
@@ -27,7 +42,14 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	}
 	if m.screen == screenError {
 		if key == "esc" || key == "enter" {
-			if m.onboardingKind != "" {
+			if m.recoveryScreen != "" {
+				m.screen = m.recoveryScreen
+				if m.screen == screenAPIKey || m.screen == screenModel {
+					m.apiInput.Focus()
+				}
+				m.recoveryScreen = ""
+				m.onboardingWaiting = false
+			} else if m.onboardingKind != "" {
 				m.screen = screenOnboarding
 			} else {
 				m.screen = screenChat
@@ -135,6 +157,10 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		choices := []string{"ask", "full_jev", "full"}
 		switch key {
 		case "esc":
+			if m.onboardingKind != "" {
+				m.send("command", map[string]any{"name": "model"})
+				return nil, false
+			}
 			m.screen = screenChat
 			m.input.Focus()
 		case "up", "k":
@@ -143,6 +169,10 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 			m.permissionIdx = (m.permissionIdx + 1) % len(choices)
 		case "enter":
 			m.send("command", map[string]any{"name": "permissions", "args": choices[m.permissionIdx]})
+			if m.onboardingKind != "" {
+				m.screen, m.onboardingWaiting = screenOnboarding, true
+				return nil, false
+			}
 			m.screen = screenChat
 			m.input.Focus()
 		}
@@ -177,9 +207,8 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 			}
 			m.screen = screenChat
 		case "r", "R":
-			m.screen = screenChat
-			m.input.Placeholder = "Describe the plan revision…"
-			m.input.Focus()
+			m.openUtility("revision")
+			return m.startEditor(""), false
 		}
 		return nil, false
 	}
@@ -212,6 +241,28 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		return cmd, false
 	}
 	if m.screen == screenModel {
+		if (key == "tab" || key == "down" || key == "up") && len(m.modelChoices) > 0 {
+			query := strings.ToLower(m.apiInput.Value())
+			next := ""
+			for i, name := range m.modelChoices {
+				if strings.EqualFold(query, name) {
+					d := 1
+					if key == "up" {
+						d = -1
+					}
+					next = m.modelChoices[(i+len(m.modelChoices)+d)%len(m.modelChoices)]
+					break
+				}
+				if next == "" && strings.Contains(strings.ToLower(name), query) {
+					next = name
+				}
+			}
+			if next != "" {
+				m.apiInput.SetValue(next)
+				m.apiInput.CursorEnd()
+			}
+			return nil, false
+		}
 		if key == "esc" {
 			m.apiInput.Reset()
 			m.apiInput.Blur()
@@ -225,10 +276,10 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		}
 		if key == "enter" {
 			value := strings.TrimSpace(m.apiInput.Value())
-			if value != "" {
-				m.send("command", map[string]any{"name": "model", "args": map[string]any{"model": value}})
+			if value == "" {
+				return nil, false
 			}
-			m.apiInput.Reset()
+			m.send("command", map[string]any{"name": "model", "args": map[string]any{"model": value}})
 			m.apiInput.Blur()
 			if m.onboardingKind != "" {
 				m.screen = screenOnboarding
@@ -322,20 +373,19 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		m.send("command", map[string]any{"name": "mode", "args": mode})
 		return nil, false
 	}
-	if m.screen == screenChat && !m.busy && key == "ctrl+p" {
-		m.permissionIdx = 0
-		for i, mode := range []string{"ask", "full_jev", "full"} {
-			if mode == m.permissionMode {
-				m.permissionIdx = i
-			}
+	if action, ok := chatActions[key]; ok && m.screen == screenChat && !m.navigationFocused {
+		if action == "details" {
+			m.toggleReceipt()
+		} else {
+			m.runAction(action)
 		}
-		m.input.Blur()
-		m.screen = screenPermissions
 		return nil, false
 	}
 	if m.screen == screenChat && (key == "ctrl+b" || key == "ctrl+\\") {
 		m.navigationOpen = !m.navigationOpen
 		m.navigationFocused = m.navigationOpen
+		m.navigationFilter = ""
+		m.navigationSearching = false
 		if m.navigationFocused {
 			m.input.Blur()
 		} else {
@@ -348,6 +398,20 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		return nil, false
 	}
 	if m.screen == screenChat && m.navigationFocused {
+		if key == "ctrl+f" {
+			m.navigationSearching = true
+			return nil, false
+		}
+		if m.navigationSearching && key != "up" && key != "down" && key != "enter" {
+			if key == "esc" {
+				m.navigationFilter = ""
+				m.navigationSearching = false
+			} else {
+				m.navigationFilter = editFilter(m.navigationFilter, msg)
+			}
+			m.navigationIndex = 0
+			return nil, false
+		}
 		switch key {
 		case "esc":
 			m.navigationFocused, m.navigationOpen = false, false
@@ -359,7 +423,9 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		case "enter":
 			targets := m.navigationTargets()
 			if len(targets) > 0 {
-				target := targets[m.navigationIndex]
+				target := targets[minInt(m.navigationIndex, len(targets)-1)]
+				m.navigationFocused, m.navigationOpen = false, false
+				m.input.Focus()
 				switch target.kind {
 				case "chat":
 					m.send("navigate", map[string]any{"action": "switch", "scope_id": target.scopeID, "session_id": target.id})
@@ -440,9 +506,14 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		m.followTail = m.view.AtBottom()
 		return nil, false
 	}
-	if key == "g" && len(m.palette) == 0 && strings.TrimSpace(m.input.Value()) == "" {
-		m.screen = screenGraph
-		m.send("graph_request", map[string]any{"action": "snapshot"})
+	if key == "end" && !m.followTail {
+		m.followTail = true
+		m.view.GotoBottom()
+		return nil, false
+	}
+	if key == "ctrl+j" || key == "alt+enter" || key == "shift+enter" {
+		m.input.InsertString("\n")
+		m.refreshPalette()
 		return nil, false
 	}
 	if len(m.palette) > 0 {
@@ -576,20 +647,20 @@ func (m *model) questionKey(key string) tea.Cmd {
 		return nil
 	}
 	if m.choiceIdx == len(question.choices) {
+		m.openUtility("answer")
+		return m.startEditor("")
+	}
+	return m.answerQuestion(question.choices[m.choiceIdx].id)
+}
+
+func (m *model) answerQuestion(answer string) tea.Cmd {
+	if m.pendingQuestion == nil || m.questionIdx >= len(m.pendingQuestion.questions) {
 		m.screen = screenChat
-		parts := make([]string, 0, len(m.questionAnswers)+1)
-		for _, item := range m.pendingQuestion.questions {
-			if answer := m.questionAnswers[item.id]; answer != nil {
-				parts = append(parts, item.id+": "+fmt.Sprint(answer))
-			}
-		}
-		parts = append(parts, question.id+": ")
-		m.input.SetValue(strings.Join(parts, "; "))
-		m.input.Placeholder = "Type your own clarification…"
-		m.input.Focus()
 		return nil
 	}
-	m.questionAnswers[question.id] = question.choices[m.choiceIdx].id
+	question := m.pendingQuestion.questions[m.questionIdx]
+	m.questionAnswers[question.id] = answer
+	m.screen = screenQuestion
 	if m.questionIdx+1 < len(m.pendingQuestion.questions) {
 		m.questionIdx++
 		m.choiceIdx = 0
@@ -602,38 +673,36 @@ func (m *model) questionKey(key string) tea.Cmd {
 
 func (m *model) submit() tea.Cmd {
 	text := strings.TrimSpace(m.input.Value())
-	if text == "" || (m.busy && !strings.EqualFold(text, "/agents")) {
+	if text == "" {
 		return nil
 	}
-	if strings.HasPrefix(strings.TrimLeftFunc(m.input.Value(), unicode.IsSpace), "/") {
-		if strings.EqualFold(text, "/settings") {
-			m.screen = screenSettings
-			m.settingsIdx = 0
-			m.input.Reset()
-			m.palette = nil
-			m.input.SetHeight(m.composerHeight())
-			return nil
-		}
-		m.send("command", map[string]any{"name": text})
-		if strings.EqualFold(text, "/quit") || strings.EqualFold(text, "/exit") {
-			return tea.Quit
-		}
-		m.input.Reset()
-		m.palette = nil
-		m.input.SetHeight(m.composerHeight())
+	if m.navigationRequest != "" {
+		m.status = "Waiting for workspace navigation…"
 		return nil
 	}
-	m.messages = append(m.messages, chatMessage{role: "user", text: text})
-	m.messages = append(m.messages, chatMessage{role: "assistant", streaming: true})
-	m.busy = true
-	m.status = "Thinking…"
-	m.thinkingText = ""
-	m.cursorVisible = true
-	m.followTail = true
+	if !m.backendReady && !strings.HasPrefix(text, "/") {
+		m.status = "Starting workspace…"
+		return nil
+	}
 	m.input.Reset()
 	m.palette = nil
 	m.input.SetHeight(m.composerHeight())
-	m.send("submit", map[string]any{"text": text})
+	if strings.HasPrefix(text, "/") {
+		action := strings.TrimPrefix(text, "/")
+		if strings.EqualFold(action, "quit") || strings.EqualFold(action, "exit") {
+			return tea.Quit
+		}
+		m.runAction(action)
+		return nil
+	}
+	state := m.conversation()
+	if m.busy || m.activeTurn != "" || len(state.queue) > 0 {
+		state.queue = append(state.queue, text)
+		m.status = "Follow-up queued"
+		return nil
+	}
+	state.paused = false
+	m.startTurn(text)
 	return nil
 }
 
@@ -659,6 +728,9 @@ func (m *model) providerKey(key string) tea.Cmd {
 		} else {
 			m.screen = screenChat
 		}
+		return nil
+	}
+	if len(m.providerList) == 0 {
 		return nil
 	}
 	if key == "up" || key == "k" {

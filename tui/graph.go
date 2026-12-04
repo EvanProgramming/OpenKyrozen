@@ -117,11 +117,16 @@ func (m model) graphMini(width, height int) string {
 			grid[y][x] = '·'
 		}
 	}
-	for index, node := range m.graph.miniNodes {
+	selected := ""
+	nodes := m.visibleGraphNodes()
+	if len(nodes) > 0 {
+		selected = nodes[minInt(len(nodes)-1, m.graphSelected)].id
+	}
+	for _, node := range m.graph.miniNodes {
 		point := positions[node.id]
 		grid[point[1]][point[0]] = '●'
 		communities[point[1]][point[0]] = node.community
-		if index == m.graphSelected {
+		if node.id == selected {
 			grid[point[1]][point[0]] = '◆'
 		}
 	}
@@ -147,44 +152,40 @@ func (m model) graphCompact() string {
 		mutedStyle.Render(fmt.Sprintf("  %d nodes · %d edges", m.graph.nodes, m.graph.edges))
 }
 
-func (m model) graphExplorer() string {
-	width, height := maxInt(1, m.width-4), maxInt(1, m.height-2)
-	status := firstNonEmpty(m.graph.status, "missing")
-	lines := []string{
-		brandStyle.Render("◆ PROJECT GRAPH") + "  " + graphStatusStyle(status).Render(strings.ToUpper(status)),
-		mutedStyle.Render(fmt.Sprintf("%d nodes · %d edges · %d communities", m.graph.nodes, m.graph.edges, m.graph.communities)),
-		"",
-		m.graphMini(minInt(48, maxInt(22, width/2)), minInt(14, maxInt(8, height/3))),
-		"",
-	}
+func (m model) graphNodeStartRow() int {
+	row := 3
 	if m.graphSearching {
-		lines = append(lines, focusStyle.Copy().Width(minInt(60, width-4)).Render(m.graphInput.View()), "")
+		row++
+	}
+	return row
+}
+
+func (m model) graphExplorer() string {
+	width := maxInt(1, m.width)
+	status := firstNonEmpty(m.graph.status, "missing")
+	lines := []string{brandStyle.Render("Project graph") + "   " + graphStatusStyle(status).Render(strings.ToUpper(status)),
+		mutedStyle.Render(fmt.Sprintf("%d nodes · %d edges · %d communities", m.graph.nodes, m.graph.edges, m.graph.communities)), ""}
+	if m.graphSearching {
+		lines = append(lines, focusStyle.Copy().Render(m.graphInput.View()))
 	}
 	nodes := m.visibleGraphNodes()
-	for index, node := range nodes {
-		marker, style := "·", softStyle
-		rowStyle := lipgloss.NewStyle()
-		if index == minInt(m.graphSelected, maxInt(0, len(nodes)-1)) {
-			marker, style = "›", titleStyle
-			rowStyle = rowStyle.Background(lipgloss.Color(surfaceHi)).Padding(0, 1)
+	for i, node := range nodes {
+		marker, style := "  ", softStyle
+		if i == minInt(m.graphSelected, len(nodes)-1) {
+			marker, style = "› ", brandStyle
 		}
-		color := communityColors[node.community%len(communityColors)]
-		row := lipgloss.NewStyle().Foreground(lipgloss.Color(color)).Render("●") + " " + style.Render(compactText(node.label, maxInt(8, width-20)))
-		lines = append(lines, rowStyle.Render(marker+" "+row+mutedStyle.Render(fmt.Sprintf("  degree %d", node.degree))))
+		lines = append(lines, marker+style.Render(compactText(node.label, maxInt(8, width-18)))+"  "+mutedStyle.Render(fmt.Sprintf("degree %d", node.degree)))
 	}
 	if len(nodes) == 0 {
 		lines = append(lines, mutedStyle.Render(firstNonEmpty(m.graph.message, "No indexed nodes yet.")))
-	}
-	if m.graph.detail != "" {
-		lines = append(lines, "", titleStyle.Render("PATH / DETAILS"), softStyle.Render(compactText(m.graph.detail, width-2)))
-	} else if len(nodes) > 0 {
+	} else {
 		node := nodes[minInt(m.graphSelected, len(nodes)-1)]
-		location := firstNonEmpty(node.source, "source unavailable")
+		source := firstNonEmpty(node.source, "Source unavailable")
 		if node.location != "" {
-			location += ":" + node.location
+			source += ":" + node.location
 		}
-		lines = append(lines, "", titleStyle.Render(node.label), mutedStyle.Render(location))
-		shownEdges := 0
+		lines = append(lines, "", titleStyle.Render(node.label), mutedStyle.Render(source))
+		shown := 0
 		for _, edge := range m.graph.miniEdges {
 			neighbor := ""
 			if edge.source == node.id {
@@ -193,23 +194,33 @@ func (m model) graphExplorer() string {
 				neighbor = edge.source
 			}
 			if neighbor != "" {
-				lines = append(lines, mutedStyle.Render(fmt.Sprintf("  %s [%s] → %s", firstNonEmpty(edge.relation, "related"), firstNonEmpty(edge.confidence, "unknown"), neighbor)))
-				shownEdges++
-				if shownEdges == 2 {
+				lines = append(lines, mutedStyle.Render(fmt.Sprintf("%s [%s] → %s", firstNonEmpty(edge.relation, "related"), firstNonEmpty(edge.confidence, "unknown"), neighbor)))
+				shown++
+				if shown == 2 {
 					break
 				}
 			}
 		}
 	}
-	help := "↑↓ select · Enter open · Esc close"
-	if width >= 60 {
+	if m.graph.detail != "" {
+		lines = append(lines, "", softStyle.Render(m.graph.detail))
+	}
+	if len(nodes) > 0 && m.height >= 32 {
+		lines = append(lines, "", m.graphMini(22, 5))
+	}
+	help := "↑↓ select · Enter neighbors · Esc close"
+	if width >= 64 {
 		help = "↑↓ select · / search · Enter neighbors · r refresh · Esc close"
 	}
-	if width >= 100 {
+	if width >= 96 {
 		help = "↑↓/hjkl select · +/- zoom · / search · Tab communities · Enter neighbors · p path · r refresh · Esc close"
 	}
-	lines = append(lines, "", contextStyle.Copy().Width(maxInt(1, width-2)).Render(mutedStyle.Render(help)))
-	return lipgloss.NewStyle().Background(lipgloss.Color(deep)).Width(width).MaxWidth(width).Height(height).MaxHeight(height).Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color(cyan)).Padding(0, 1).Render(strings.Join(lines, "\n"))
+	return detailPage(lines, help, width, m.height)
+}
+
+func detailPage(lines []string, hint string, width, height int) string {
+	body := ansiWrap(strings.Join(lines, "\n"), maxInt(1, width))
+	return fitBody(body, maxInt(1, height-1)) + "\n" + mutedStyle.Render(clipRow(hint, width))
 }
 
 func (m model) visibleGraphNodes() []graphNode {
@@ -230,7 +241,6 @@ func (m model) visibleGraphNodes() []graphNode {
 		return nodes[i].label < nodes[j].label
 	})
 	limit := minInt(len(nodes), maxInt(4, 10+m.graphZoom*4))
-	miniHeight := minInt(14, maxInt(8, maxInt(1, m.height-2)/3))
-	limit = minInt(limit, maxInt(2, m.height-miniHeight-12))
+	limit = minInt(limit, maxInt(2, m.height-m.graphNodeStartRow()-7))
 	return nodes[:limit]
 }

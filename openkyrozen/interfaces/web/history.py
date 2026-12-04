@@ -4,7 +4,7 @@ import time
 from openkyrozen.agent.compaction import retain_context_digests
 
 from fastapi import FastAPI, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 import uvicorn
 
 async def api_v2_events(self, event_type: str | None = None, session_id: str | None = None, limit: int = 100):

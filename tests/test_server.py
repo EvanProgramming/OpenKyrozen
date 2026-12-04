@@ -618,16 +618,19 @@ class ServerBoundaryTests(unittest.TestCase):
             )
             self.assertEqual(messages, [], session_id)
 
-    def test_pwa_manifest_declares_only_served_icons(self):
+    def test_http_service_exposes_json_openapi_without_browser_routes(self):
         client = TestClient(server.app)
-        response = client.get("/manifest.json")
-        self.assertEqual(response.status_code, 200, response.text)
-        manifest = response.json()
-        for icon in manifest.get("icons", []):
-            icon_response = client.get(icon["src"])
-            self.assertEqual(icon_response.status_code, 200, icon["src"])
-            self.assertTrue(icon_response.headers["content-type"].startswith(icon["type"]))
-        self.assertNotIn("/static/icon.png", json.dumps(manifest))
+        schema = client.get("/openapi.json")
+        self.assertEqual(schema.status_code, 200)
+        for path in ("/api/health", "/api/chat/stream", "/mcp", "/api/webhooks"):
+            self.assertIn(path, schema.json()["paths"])
+        for method, path in (("GET", "/"), ("GET", "/manifest.json"), ("GET", "/docs"),
+                             ("GET", "/docs/oauth2-redirect"), ("GET", "/redoc"),
+                             ("POST", "/api/auth/session"), ("DELETE", "/api/auth/session")):
+            with self.subTest(method=method, path=path):
+                response = client.request(method, path)
+                self.assertEqual(response.status_code, 404)
+                self.assertTrue(response.headers["content-type"].startswith("application/json"))
 
     def test_ollama_initialization_requires_model_without_prompting_for_a_key(self):
         original_config = server._agent._provider_config
@@ -932,44 +935,33 @@ print(json.dumps({
         self.assertEqual(server._get_or_create_session("single-user-test", "alice")["user_id"],
                          server._SERVER_ACTOR_ID)
 
-    def test_browser_token_bootstrap_uses_httponly_cookie_and_rejects_invalid_tokens(self):
-        original_token = server._SERVER_TOKEN
-        original_sessions = dict(server._browser_auth_sessions)
-        server._SERVER_TOKEN = "browser-test-token"
-        server._browser_auth_sessions.clear()
-        try:
-            client = TestClient(server.app)
-            self.assertEqual(client.get("/api/v2/sessions").status_code, 401)
-            invalid = client.post("/api/auth/session", json={"token": "wrong-token"})
-            self.assertEqual(invalid.status_code, 401)
-            self.assertNotIn("browser-test-token", invalid.text)
+    def test_tokenless_access_uses_direct_peer_address(self):
+        from starlette.requests import Request
 
-            authenticated = client.post("/api/auth/session", json={"token": "browser-test-token"})
-            self.assertEqual(authenticated.status_code, 200, authenticated.text)
-            cookie = authenticated.headers.get("set-cookie", "")
-            self.assertIn("HttpOnly", cookie)
-            self.assertIn("SameSite=strict", cookie)
-            self.assertNotIn("browser-test-token", cookie)
-            self.assertEqual(client.get("/api/v2/sessions").status_code, 200)
+        with patch.object(server, "_SERVER_TOKEN", ""):
+            for address in ("127.0.0.1", "::1", "192.0.2.1"):
+                request = Request({"type": "http", "client": (address, 8421),
+                                   "headers": [(b"x-forwarded-for", b"127.0.0.1")]})
+                with self.subTest(address=address):
+                    if address == "192.0.2.1":
+                        with self.assertRaises(HTTPException) as error:
+                            server.require_api_access(request)
+                        self.assertEqual(error.exception.status_code, 503)
+                    else:
+                        server.require_api_access(request)
 
-            self.assertEqual(client.delete("/api/auth/session").status_code, 200)
-            self.assertEqual(client.get("/api/v2/sessions").status_code, 401)
-        finally:
-            server._SERVER_TOKEN = original_token
-            server._browser_auth_sessions.clear()
-            server._browser_auth_sessions.update(original_sessions)
-
-    def test_browser_ui_uses_auth_bootstrap_and_cookie_credentials(self):
-        html = TestClient(server.app).get("/").text
-        self.assertIn('id="server-token"', html)
-        self.assertIn("/api/auth/session", html)
-        self.assertIn("credentials: 'same-origin'", html)
-        self.assertIn("apiFetch('/api/chat/stream'", html)
-        self.assertIn('id="history-panel"', html)
-        self.assertIn("Restore [${selector}]", html)
-        self.assertIn('id="history-session"', html)
-        self.assertIn("node.selector", html)
-        self.assertNotIn("localStorage.setItem('server-token'", html)
+    def test_api_token_headers_are_required_when_configured(self):
+        client = TestClient(server.app)
+        with patch.object(server, "_SERVER_TOKEN", "test-token"):
+            for headers in ({}, {"Authorization": "Bearer wrong"},
+                            {"Cookie": "openkyrozen_browser_session=test-token"}):
+                with self.subTest(headers=headers):
+                    response = client.get("/api/health", headers=headers)
+                    self.assertEqual(response.status_code, 401)
+                    self.assertEqual(response.headers["www-authenticate"], "Bearer")
+            for headers in ({"Authorization": "Bearer test-token"}, {"X-Kyrozen-Token": "test-token"}):
+                with self.subTest(headers=headers):
+                    self.assertEqual(client.get("/api/health", headers=headers).status_code, 200)
 
     def test_profile_validation(self):
         self.assertEqual(server._normalise_profile(None), "auto")

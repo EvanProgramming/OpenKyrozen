@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -31,7 +30,7 @@ func TestOnboardingDistinguishesNewAndUpdatedInstall(t *testing.T) {
 	}
 	fresh.width, fresh.height, fresh.screen = 80, 24, screenOnboarding
 	fresh.resize()
-	if !strings.Contains(fresh.View().Content, "WELCOME TO OPENKYROZEN") {
+	if !strings.Contains(fresh.View().Content, "OpenKyrozen setup") {
 		t.Fatal("fresh install did not render the themed welcome screen")
 	}
 
@@ -76,7 +75,7 @@ func TestReducerProjectsStreamingResponseTasksAndApproval(t *testing.T) {
 	if m.provider != "ollama" || m.modelName != "llama3.2" || m.workspace != "/tmp/workspace" {
 		t.Fatalf("ready event was not reduced: %#v", m)
 	}
-	if m.startupBackup != "/tmp/openkyrozen.sqlite3.backup.1" || !strings.Contains(m.splash(), m.startupBackup) {
+	if m.startupBackup != "/tmp/openkyrozen.sqlite3.backup.1" {
 		t.Fatalf("migration backup was not shown during startup: %#v", m)
 	}
 	m.messages = append(m.messages, chatMessage{role: "assistant", streaming: true})
@@ -111,14 +110,14 @@ func TestWorkingPlanRevisionsRenderRationaleSupersessionAndVerifiedProgress(t *t
 			map[string]any{"id": "verify", "description": "Verify behavior", "status": "pending", "supersedes": []any{"old"}},
 		},
 	})
-	view := m.activityRail()
-	for _, want := range []string{"WORKING PLAN", "Separate", "verification", "superseded", "Replaced by", "Inspect", "Verify"} {
+	view := strings.Join(m.taskDetailLines(), "\n")
+	for _, want := range []string{"Working plan", "Separate", "verification", "superseded", "Replaced by", "Inspect", "Verify"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("working plan view omitted %q: %s", want, view)
 		}
 	}
 	m.handleBackendEvent(backendEvent{"event": "task_update", "task_id": "inspect", "status": "succeeded"})
-	if view = m.activityRail(); !strings.Contains(view, "verified") {
+	if view = strings.Join(m.taskDetailLines(), "\n"); !strings.Contains(view, "verified") {
 		t.Fatalf("successful task was not presented as verified: %s", view)
 	}
 }
@@ -290,8 +289,8 @@ func TestToolDetailsAreHiddenByDefaultAndPersistWhenEnabled(t *testing.T) {
 	m.handleBackendEvent(backendEvent{"event": "tool_receipt", "receipt": map[string]any{
 		"action": "inspect_config", "result": "api_key=super-secret", "success": true,
 	}})
-	hidden := m.history(100)
-	if !strings.Contains(hidden, "TOOL · read_file · SUCCESS") || strings.Contains(hidden, "secret file contents") || strings.Contains(hidden, "super-secret") {
+	hidden := testHistory(&m, 100)
+	if !strings.Contains(hidden, "read_file") || strings.Contains(hidden, "secret file contents") || strings.Contains(hidden, "super-secret") {
 		t.Fatalf("tool receipt default visibility is unsafe: %q", hidden)
 	}
 	m.screen = screenSettings
@@ -299,7 +298,7 @@ func TestToolDetailsAreHiddenByDefaultAndPersistWhenEnabled(t *testing.T) {
 		t.Fatal("settings toggle did not enable tool details")
 	}
 	m.screen = screenChat
-	shown := m.history(100)
+	shown := testHistory(&m, 100)
 	if !strings.Contains(shown, "secret file contents") || strings.Contains(shown, "super-secret") || !strings.Contains(shown, "api_key=<redacted>") {
 		t.Fatalf("enabled tool details were not rendered: %q", shown)
 	}
@@ -409,15 +408,15 @@ func TestUsageEventAppearsInChatAndSettings(t *testing.T) {
 	})
 	m.resize()
 	chat := m.View().Content
-	if !strings.Contains(chat, "deepseek-chat") || !strings.Contains(chat, "2.1K TOK") || !strings.Contains(chat, "$0.01") {
-		t.Fatalf("chat header omitted model or usage summary: %s", chat)
+	if !strings.Contains(chat, "deepseek-chat") || strings.Contains(chat, "2.1K TOK") || strings.Contains(chat, "$0.01") {
+		t.Fatalf("chat did not keep model and detailed usage in their respective views: %s", chat)
 	}
 	if got := lipgloss.Height(m.chatHeader()); got != 1 {
 		t.Fatalf("context bar rendered %d rows, want 1", got)
 	}
 	m.screen = screenSettings
 	settings := m.View().Content
-	if !strings.Contains(settings, "SESSION") || !strings.Contains(settings, "MEMORY") || !strings.Contains(settings, "workspace") {
+	if !strings.Contains(settings, "Session") || !strings.Contains(settings, "Memory") || !strings.Contains(settings, "workspace") {
 		t.Fatalf("settings did not show session details: %s", settings)
 	}
 }
@@ -476,19 +475,6 @@ func TestPasteMsgReachesChatComposer(t *testing.T) {
 	}
 }
 
-func TestSplashFitsNarrowTerminalSizes(t *testing.T) {
-	for width := 1; width <= 60; width++ {
-		m := initialModel("", true)
-		m.width, m.height, m.screen = width, 8, screenSplash
-		m.reducedMotion = true
-		for index, line := range strings.Split(m.View().Content, "\n") {
-			if renderedWidth := lipgloss.Width(line); renderedWidth > width {
-				t.Fatalf("splash width %d line %d is %d cells wide", width, index, renderedWidth)
-			}
-		}
-	}
-}
-
 func assertChatFits(t *testing.T, width, height int) {
 	t.Helper()
 	m := initialModel("", true)
@@ -523,7 +509,7 @@ func TestActivityRailCannotPushComposerOffscreen(t *testing.T) {
 	}
 	m.resize()
 	content := m.View().Content
-	if !strings.Contains(content, "Ctrl+C quit") {
+	if !strings.Contains(content, "/ Commands") {
 		t.Fatalf("footer was pushed below a 120x30 terminal: %s", content)
 	}
 	if !strings.Contains(content, "Kyrozen anything") {
@@ -552,8 +538,8 @@ func TestProjectChatSidebarExposesCreationAndKeepsSelectedChatVisible(t *testing
 		eventGroups = append(eventGroups, map[string]any{"scope_id": group.scopeID, "name": group.name, "chats": chats})
 	}
 	m.applyNavigation(backendEvent{"active_scope_id": m.activeScopeID, "active_session_id": m.activeSessionID, "groups": eventGroups})
-	view := m.navigationSidebar(m.navigationWidth(), m.historyHeight())
-	for _, text := range []string{"+ New chat", "+ New project", "Project 7", "Chat 2"} {
+	view := m.navigationSidebar(m.width, m.historyHeight())
+	for _, text := range []string{"N new chat", "P new project", "Project 7", "Chat 2"} {
 		if !strings.Contains(view, text) {
 			t.Fatalf("vertical project/chat navigation lost %q: %s", text, view)
 		}
@@ -671,73 +657,7 @@ func TestReducedMotionSkipsSplashAndBackgroundFillsWindow(t *testing.T) {
 	}
 }
 
-func TestSplashWaitsForBackendMinimumAndReadyHold(t *testing.T) {
-	m := initialModel("", false)
-	m.width, m.height = 90, 24
-	m.reducedMotion = false
-	now := time.Now()
-	m.backendReady = true
-	m.splashStarted = now.Add(-3 * time.Second)
-	m.readyAt = now.Add(-100 * time.Millisecond)
-	updated, _ := m.Update(tickMsg(now))
-	if updated.(model).screen != screenSplash {
-		t.Fatal("splash left before the ready hold elapsed")
-	}
-	m = updated.(model)
-	m.readyAt = now.Add(-readyHoldDuration)
-	updated, _ = m.Update(tickMsg(now))
-	if updated.(model).screen != screenChat {
-		t.Fatal("splash did not leave after the minimum duration and ready hold")
-	}
-}
-
-func TestSplashBannerFitsSupportedSizes(t *testing.T) {
-	for _, size := range [][2]int{{60, 16}, {90, 24}, {140, 40}} {
-		m := initialModel("", false)
-		m.width, m.height = size[0], size[1]
-		m.reducedMotion = true
-		for index, line := range strings.Split(m.splash(), "\n") {
-			if width := lipgloss.Width(line); width > size[0] {
-				t.Fatalf("%dx%d splash line %d is %d cells wide", size[0], size[1], index, width)
-			}
-		}
-		if !strings.Contains(m.splash(), "OPENKYROZEN") {
-			t.Fatalf("%dx%d splash lost the wordmark", size[0], size[1])
-		}
-		if len(bannerRows(size[0]-4)) < 5 {
-			t.Fatal("banner is not multi-row")
-		}
-	}
-}
-
-func TestReducedMotionKeepsStaticFinalBanner(t *testing.T) {
-	m := initialModel("", true)
-	m.width, m.height = 60, 16
-	m.reducedMotion = true
-	first := m.splash()
-	m.splashFrame = 20
-	if second := m.splash(); first != second {
-		t.Fatal("reduced-motion splash changed between frames")
-	}
-}
-
-func TestSplashRevealHasSignalLogoTaglineAndMilestones(t *testing.T) {
-	m := initialModel("", false)
-	m.width, m.height = 90, 24
-	m.reducedMotion = false
-	for frame := 0; frame <= 8; frame++ {
-		m.splashFrame = frame
-		view := m.splash()
-		if frame >= 3 && !strings.Contains(view, "OPENKYROZEN") {
-			t.Fatalf("frame %d did not reveal the logo", frame)
-		}
-		if frame >= 8 && !strings.Contains(view, "workspace") {
-			t.Fatalf("frame %d did not render startup milestones", frame)
-		}
-	}
-}
-
-func TestThinkingCoalescesAndStreamingCursorPulses(t *testing.T) {
+func TestThinkingCoalescesAndStreamingTextIsMarked(t *testing.T) {
 	m := initialModel("", false)
 	m.messages = []chatMessage{{role: "user", text: "hello"}}
 	m.handleBackendEvent(backendEvent{"event": "thinking", "text": "Inspecting"})
@@ -746,12 +666,8 @@ func TestThinkingCoalescesAndStreamingCursorPulses(t *testing.T) {
 		t.Fatalf("thinking events were appended instead of coalesced: %#v", m)
 	}
 	m.messages = append(m.messages, chatMessage{role: "assistant", streaming: true})
-	m.cursorVisible = true
-	first := m.history(60)
-	m.cursorVisible = false
-	second := m.history(60)
-	if !strings.Contains(first, "▌") || !strings.Contains(second, "▌") || first == second {
-		t.Fatal("streaming cursor did not pulse")
+	if !strings.Contains(testHistory(&m, 60), "▌") {
+		t.Fatal("stream is missing its cursor")
 	}
 }
 
@@ -759,7 +675,7 @@ func TestStreamingAssistantSkipsMarkdownUntilResponse(t *testing.T) {
 	m := initialModel("", true)
 	m.messages = []chatMessage{{role: "assistant", text: "**bold**", streaming: true}}
 
-	streaming := m.history(60)
+	streaming := testHistory(&m, 60)
 	if !strings.Contains(streaming, "**bold**") {
 		t.Fatalf("streaming output was parsed as Markdown: %q", streaming)
 	}
@@ -768,12 +684,12 @@ func TestStreamingAssistantSkipsMarkdownUntilResponse(t *testing.T) {
 	}
 
 	m.handleBackendEvent(backendEvent{"event": "response", "text": "**bold**"})
-	completed := m.history(60)
+	completed := testHistory(&m, 60)
 	if strings.Contains(completed, "**bold**") || m.messages[0].renderedWidth == 0 {
 		t.Fatalf("completed output did not render Markdown once: %q", completed)
 	}
 	rendered := m.messages[0].rendered
-	m.history(60)
+	testHistory(&m, 60)
 	if m.messages[0].rendered != rendered {
 		t.Fatal("completed Markdown render was not reused")
 	}
@@ -789,143 +705,46 @@ func TestToolReceiptsKeepSemanticStatus(t *testing.T) {
 	}
 }
 
-func TestTaskStateTransitionAndAdaptiveRail(t *testing.T) {
+func TestTaskStateTransition(t *testing.T) {
 	m := initialModel("", false)
-	m.reducedMotion = false
-	m.width, m.height = 140, 30
 	m.tasks = []taskItem{{id: "t1", description: "Build", status: "running"}}
-	if _, rail := m.layoutWidths(); rail == 0 {
-		t.Fatal("wide layout did not allocate an activity rail")
-	}
-	if !m.animating() {
-		t.Fatal("running task did not keep its activity indicator animated")
-	}
 	m.handleBackendEvent(backendEvent{"event": "tasks", "tasks": []any{map[string]any{"id": "t1", "description": "Build", "status": "succeeded"}}})
 	if m.taskFlashID != "t1" || m.taskFlashTick == 0 {
-		t.Fatal("running to completed task transition lost its one-shot state")
-	}
-	m.width = 90
-	if _, rail := m.layoutWidths(); rail != 0 {
-		t.Fatal("medium layout did not collapse the rail")
+		t.Fatal("task completion was lost")
 	}
 }
 
-func TestFocusedCockpitRailBreakpointAndCompactGraph(t *testing.T) {
-	m := initialModel("", true)
-	m.graph = graphSnapshot{status: "ready", nodes: 12, edges: 18}
-	for _, size := range [][2]int{{119, 40}, {120, 23}} {
-		m.width, m.height = size[0], size[1]
-		if _, rail := m.layoutWidths(); rail != 0 {
-			t.Fatalf("terminal %dx%d unexpectedly rendered a rail", size[0], size[1])
+func TestFullWidthConversationAtEveryBreakpoint(t *testing.T) {
+	for _, width := range []int{60, 80, 120, 160} {
+		m := initialModel("", true)
+		m.width, m.height = width, 30
+		m.resize()
+		if m.view.width != width || m.view.height < 24 {
+			t.Fatalf("%d columns: transcript is %dx%d", width, m.view.width, m.view.height)
 		}
-		if header := m.chatHeader(); !strings.Contains(header, "READY") {
-			t.Fatalf("terminal %dx%d lost compact graph state: %s", size[0], size[1], header)
-		}
-	}
-	m.width, m.height = 120, 24
-	if _, rail := m.layoutWidths(); rail == 0 {
-		t.Fatal("120x24 did not enable the contextual rail")
-	}
-	if header := m.chatHeader(); strings.Contains(header, "◇ READY") {
-		t.Fatalf("wide header duplicated graph telemetry: %s", header)
-	}
-}
-
-func TestFocusedCockpitMessageHierarchyAndEmptyState(t *testing.T) {
-	m := initialModel("", true)
-	m.width, m.height, m.screen = 120, 30, screenChat
-	mainWidth, _ := m.layoutWidths()
-	empty := m.history(mainWidth)
-	for _, unwanted := range []string{"WORKSPACE READY", "/plan", "/attach", "/graph", "ASK ANYTHING"} {
-		if strings.Contains(empty, unwanted) {
-			t.Fatalf("empty state contains unwanted text %q: %s", unwanted, empty)
-		}
-	}
-	if lipgloss.Height(empty) != m.historyHeight() {
-		t.Fatalf("empty state height is %d, want %d", lipgloss.Height(empty), m.historyHeight())
-	}
-	if !strings.Contains(empty, "█") || !strings.Contains(empty, "░") {
-		t.Fatalf("empty state lost the readable face or 3D shadow: %s", empty)
-	}
-	bannerLine := -1
-	for index, line := range strings.Split(empty, "\n") {
-		if strings.Contains(line, "█") {
-			bannerLine = index
-			break
-		}
-	}
-	if bannerLine < 2 || bannerLine > m.historyHeight()-lipgloss.Height(renderOpenKyrozenBanner(0, false))-2 {
-		t.Fatalf("empty-state banner is not vertically centered: line %d of %d", bannerLine, m.historyHeight())
-	}
-	compact := m.history(20)
-	if !strings.Contains(compact, "OPENKYROZEN") || strings.Contains(compact, "░") {
-		t.Fatalf("narrow empty state did not use the compact wordmark: %s", compact)
-	}
-	for _, size := range [][2]int{{1, 1}, {20, 8}, {40, 12}, {60, 16}, {80, 24}, {120, 30}, {140, 40}, {200, 60}, {800, 200}} {
-		sized := initialModel("", true)
-		sized.width, sized.height, sized.screen = size[0], size[1], screenChat
-		sized.resize()
-		content := sized.View().Content
-		if size[0] >= 11 && size[0] < 80 && !strings.Contains(content, "OPENKYROZEN") {
-			t.Fatalf("%dx%d empty state lost the compact wordmark", size[0], size[1])
-		}
-		if size[0] >= 80 && (!strings.Contains(content, "█") || !strings.Contains(content, "░")) {
-			t.Fatalf("%dx%d empty state lost the 3D wordmark", size[0], size[1])
-		}
-		if len(strings.Split(content, "\n")) != size[1] {
-			t.Fatalf("%dx%d empty state exceeded terminal height", size[0], size[1])
-		}
-		for index, line := range strings.Split(content, "\n") {
-			if width := lipgloss.Width(line); width > size[0] {
-				t.Fatalf("%dx%d empty-state line %d is %d cells wide", size[0], size[1], index, width)
+		for _, noise := range []string{"PROJECT GRAPH", "PROJECTS & CHATS", "No active tasks"} {
+			if strings.Contains(m.View().Content, noise) {
+				t.Fatalf("conversation contains %s", noise)
 			}
 		}
 	}
-	m.reducedMotion = false
-	m.motionFrame = 12
-	animated := m.history(mainWidth)
-	m.motionFrame = 32
-	if animated == m.history(mainWidth) || !m.animating() {
-		t.Fatal("empty banner did not animate its light sweep")
-	}
-	m.reducedMotion = true
-	still := m.history(mainWidth)
-	m.motionFrame = 64
-	if still != m.history(mainWidth) || m.animating() {
-		t.Fatal("reduced motion did not freeze the banner")
-	}
-	m.messages = []chatMessage{
-		{role: "user", text: "Review this"},
-		{role: "assistant", text: "Working **carefully**.", streaming: true},
-		{role: "thinking", text: "Inspecting the graph"},
-		{role: "receipt", toolAction: "read_file", status: "success", toolDetail: "private details"},
-	}
-	history := m.history(80)
-	for _, label := range []string{"YOU", "KYROZEN", "THINKING", "TOOL · read_file · SUCCESS", "▌"} {
-		if !strings.Contains(history, label) {
-			t.Fatalf("message hierarchy omitted %q: %s", label, history)
-		}
-	}
-	if strings.Contains(history, "private details") {
-		t.Fatalf("collapsed tool receipt exposed details: %s", history)
-	}
-	if strings.Contains(history, "░") {
-		t.Fatal("empty-state banner remained after the conversation started")
-	}
 }
 
-func TestEmptyBannerIsHiddenOutsideChat(t *testing.T) {
-	for _, current := range []screen{
-		screenSplash, screenOnboarding, screenProvider, screenAPIKey, screenApproval,
-		screenSelfLearning, screenMode, screenPermissions, screenQuestion, screenPlan, screenGraph,
-		screenGithubAuth, screenSettings, screenUpdating, screenError,
-	} {
-		m := initialModel("", true)
-		m.width, m.height, m.screen = 120, 30, current
-		m.resize()
-		if content := m.View().Content; strings.Contains(content, "░") {
-			t.Fatalf("empty banner remained visible on %s screen", current)
+func TestEmptyChatIsReadyForText(t *testing.T) {
+	m := initialModel("/tmp/payments", false)
+	m.width, m.height = 120, 30
+	m.resize()
+	if m.screen != screenChat || !m.input.Focused() {
+		t.Fatal("composer not ready")
+	}
+	view := m.View().Content
+	for _, want := range []string{"OpenKyrozen", "payments", "Kyrozen anything", "Enter send"} {
+		if !strings.Contains(view, want) {
+			t.Fatal(want)
 		}
+	}
+	if m.view.View() != "" {
+		t.Fatal("empty chat should have a quiet transcript")
 	}
 }
 
@@ -940,7 +759,7 @@ func TestFocusedCockpitDoesNotDuplicateModelTelemetry(t *testing.T) {
 	if got := strings.Count(view, "deepseek-v4-flash"); got != 1 {
 		t.Fatalf("model telemetry appeared %d times, want once: %s", got, view)
 	}
-	if got := strings.Count(view, "7.8K TOK"); got != 1 || !strings.Contains(view, "4 calls · workspace") {
+	if got := strings.Count(view, "7.8K TOK"); got != 0 || strings.Contains(view, "4 calls · workspace") {
 		t.Fatalf("session usage hierarchy is incomplete or duplicated: %s", view)
 	}
 }
@@ -949,14 +768,14 @@ func TestFocusedCockpitPaletteAndModalUseUnifiedFrame(t *testing.T) {
 	m := initialModel("", true)
 	m.palette = commandMatches("/")
 	palette := m.paletteView(80)
-	if !strings.Contains(palette, "╭") || !strings.Contains(palette, "COMMANDS") {
+	if !strings.Contains(palette, "╭") || !strings.Contains(palette, "Commands") {
 		t.Fatalf("command palette lost the cockpit frame: %s", palette)
 	}
 	m.width, m.height, m.screen = 80, 24, screenApproval
 	m.approvalTool = "run_cmd"
 	m.resize()
 	modal := m.View().Content
-	if !strings.Contains(modal, "╭") || !strings.Contains(modal, "APPROVAL REQUIRED") {
+	if !strings.Contains(modal, "─") || !strings.Contains(modal, "Approval required") {
 		t.Fatalf("approval modal lost the cockpit frame: %s", modal)
 	}
 }
@@ -988,7 +807,7 @@ func TestGraphStateRendersWideNarrowAndExplorer(t *testing.T) {
 	}})
 	m.width, m.height = 140, 40
 	m.resize()
-	if rail := m.activityRail(); !strings.Contains(rail, "PROJECT GRAPH") || !strings.Contains(rail, "2 nodes") {
+	if rail := m.graphExplorer(); !strings.Contains(rail, "Project graph") || !strings.Contains(rail, "2 nodes") {
 		t.Fatalf("wide graph rail is incomplete: %s", rail)
 	}
 	m.width = 80
@@ -1032,7 +851,7 @@ func TestMouseWheelStaysInsideViewportAndPreservesManualScroll(t *testing.T) {
 	m := initialModel("", true)
 	m.width, m.height = 80, 24
 	m.screen = screenChat
-	m.messages = []chatMessage{{role: "assistant", text: strings.Repeat("line of transcript\n", 80)}}
+	m.messages = []chatMessage{{role: "assistant", text: strings.Repeat("- line of transcript\n", 80)}}
 	m.resize()
 	m.view.GotoBottom()
 	m.followTail = true
@@ -1060,7 +879,7 @@ func TestStreamingPreservesManualViewportOffset(t *testing.T) {
 	m := initialModel("", true)
 	m.width, m.height = 80, 24
 	m.screen = screenChat
-	m.messages = []chatMessage{{role: "assistant", text: strings.Repeat("line of transcript\n", 100)}}
+	m.messages = []chatMessage{{role: "assistant", text: strings.Repeat("- line of transcript\n", 100)}}
 	m.resize()
 	m.view.GotoBottom()
 	m.followTail = true
@@ -1192,15 +1011,10 @@ func TestEffectiveAgentModeIsProminentDuringPlanExecution(t *testing.T) {
 	})
 	m.resize()
 	view := m.View().Content
-	if !strings.Contains(view, "AGENT") {
+	if !strings.Contains(view, "plan → agent") {
 		t.Fatalf("header did not show effective Agent mode: %s", view)
 	}
-	if !strings.Contains(view, "preference plan") || !strings.Contains(view, "agent") {
-		t.Fatalf("activity rail did not distinguish preference and active mode: %s", view)
-	}
-	if !strings.Contains(view, "System One: kev") {
-		t.Fatalf("activity rail did not show System One setting: %s", view)
-	}
+
 }
 
 func TestProviderKeyIsMaskedAndApprovalArgsAreRedacted(t *testing.T) {
@@ -1232,16 +1046,10 @@ func TestModeAndPermissionControlsPreserveComposerAndStayVisibleWhenNarrow(t *te
 	m.input.SetValue("keep this draft")
 	m.resize()
 	view := m.View().Content
-	for _, want := range []string{"MODE", "PERMISSIONS", "[ ASK ]", "[ JEV ]", "[ NO JEV ]"} {
+	for _, want := range []string{"auto", "Ask before tools", "Enter send"} {
 		if !strings.Contains(view, want) {
-			t.Fatalf("compact controls omitted %q: %s", want, view)
+			t.Fatal(want)
 		}
-	}
-	if rows := len(strings.Split(view, "\n")); rows > m.height {
-		t.Fatalf("compact controls overflowed terminal height: %d > %d", rows, m.height)
-	}
-	if m.modeTabAt(8, m.modeControlsStartY()) != 0 || m.permissionTabAt(14, m.modeControlsStartY()+1) != 0 {
-		t.Fatal("mode or permission click target did not resolve")
 	}
 	var sent bytes.Buffer
 	m.bridge.stdin = bufio.NewWriter(&sent)
@@ -1292,57 +1100,6 @@ func TestTabCyclesInteractionModeWithoutClearingComposer(t *testing.T) {
 	}
 }
 
-func TestChatFooterExplainsModeAndPermissionShortcuts(t *testing.T) {
-	m := initialModel("", true)
-	footer := m.chatFooter(120)
-	for _, want := range []string{"Tab mode", "Ctrl+P permissions"} {
-		if !strings.Contains(footer, want) {
-			t.Fatalf("chat footer omitted %q: %s", want, footer)
-		}
-	}
-}
-
-func TestMouseSelectsModeAndPermissionWithoutClearingComposer(t *testing.T) {
-	m := initialModel("", true)
-	m.width, m.height, m.screen = 120, 30, screenChat
-	m.input.SetValue("keep this draft")
-	m.resize()
-	var sent bytes.Buffer
-	m.bridge.stdin = bufio.NewWriter(&sent)
-	for _, point := range [][2]int{{24, m.modeControlsStartY()}, {36, m.modeControlsStartY() + 1}} {
-		updated, _ := m.Update(tea.MouseClickMsg{X: point[0], Y: point[1], Button: tea.MouseLeft})
-		m = updated.(model)
-	}
-	lines := strings.Split(strings.TrimSpace(sent.String()), "\n")
-	if len(lines) != 2 || m.input.Value() != "keep this draft" {
-		t.Fatalf("mouse controls did not preserve the composer and send both changes: %q", sent.String())
-	}
-	var mode, permission map[string]any
-	if err := json.Unmarshal([]byte(lines[0]), &mode); err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal([]byte(lines[1]), &permission); err != nil {
-		t.Fatal(err)
-	}
-	if mode["name"] != "mode" || mode["args"] != "plan" || permission["name"] != "permissions" || permission["args"] != "full" {
-		t.Fatalf("mouse selections sent incorrect commands: %#v %#v", mode, permission)
-	}
-}
-
-func TestPermissionHitTargetsMatchRenderedLabels(t *testing.T) {
-	for _, test := range []struct {
-		width int
-		x     int
-	}{{120, 50}, {60, 38}} {
-		m := initialModel("", true)
-		m.width, m.height, m.screen = test.width, 30, screenChat
-		m.resize()
-		if index := m.permissionTabAt(test.x, m.modeControlsStartY()+1); index != 2 {
-			t.Fatalf("width %d: right edge of full-without-Jev tab selected %d, want 2", test.width, index)
-		}
-	}
-}
-
 func TestPermissionSelectorSendsSelectedMode(t *testing.T) {
 	m := initialModel("", true)
 	m.screen, m.permissionIdx = screenPermissions, 2
@@ -1357,21 +1114,6 @@ func TestPermissionSelectorSendsSelectedMode(t *testing.T) {
 	}
 	if command["name"] != "permissions" || command["args"] != "full" {
 		t.Fatalf("permission selection sent an unexpected command: %#v", command)
-	}
-}
-
-func TestBusyChatIgnoresModeAndPermissionClicks(t *testing.T) {
-	m := initialModel("", true)
-	m.width, m.height, m.screen, m.busy = 120, 30, screenChat, true
-	m.resize()
-	var sent bytes.Buffer
-	m.bridge.stdin = bufio.NewWriter(&sent)
-	for _, point := range [][2]int{{8, m.modeControlsStartY()}, {16, m.modeControlsStartY() + 1}} {
-		updated, _ := m.Update(tea.MouseClickMsg{X: point[0], Y: point[1], Button: tea.MouseLeft})
-		m = updated.(model)
-	}
-	if sent.Len() != 0 {
-		t.Fatalf("busy chat sent a mode or permission change: %s", sent.String())
 	}
 }
 
@@ -1402,4 +1144,12 @@ func TestStartupUpdateNoticeFitsAndPreservesChat(t *testing.T) {
 	if len(matches) != 1 || matches[0].name != "update" {
 		t.Fatalf("update command missing from palette: %v", matches)
 	}
+}
+
+func testHistory(m *model, width int) string {
+	var rows []string
+	for index := range m.messages {
+		rows = append(rows, m.messageRows(index, width)...)
+	}
+	return strings.Join(rows, "\n")
 }

@@ -4,7 +4,6 @@ import argparse
 import os
 import sys
 from typing import Any
-from rich.panel import Panel
 from openkyrozen.tasks.engine import TaskWorker
 from openkyrozen.providers import ProviderConfig, PROVIDER_ENV_VARS, PROVIDER_FALLBACKS
 
@@ -77,27 +76,8 @@ def _print_banner(self, config: ProviderConfig | None = None) -> None:
     config = config or self._provider_config
     provider_name = config.provider.title() if config else "Unknown"
     model_name = config.model_simple if config else "unresolved"
-    fallback_names = self._available_fallback_names(config)
-    fallback_status = ""
-    if fallback_names:
-        fallback_status = f"  {self._DOT}  Fallbacks available: {', '.join(name.title() for name in fallback_names)}"
-    # Platform tag
-    if self._IS_WINDOWS:
-        platform_tag = "Windows"
-    elif self._IS_MACOS:
-        platform_tag = "macOS"
-    elif self._IS_LINUX:
-        platform_tag = "Linux"
-    else:
-        platform_tag = self._PLATFORM
-    banner = (
-        f"[bold white]OPEN[/bold white][bold {self._ACCENT}]KYROZEN[/bold {self._ACCENT}]\n"
-        f"[{self._MUTED}]self{self._NBHYPHEN}learning AI agent  {self._DOT}  "
-        f"{provider_name}  {self._DOT}  {model_name}{fallback_status}[/{self._MUTED}]\n"
-        f"[{self._MUTED}]Platform: {platform_tag} {self._DOT} Python "
-        f"{sys.version_info.major}.{sys.version_info.minor}[/{self._MUTED}]"
-    )
-    self.console.print(Panel(banner, border_style=self._ACCENT_DIM, padding=(1, 2), expand=False))
+    self.console.print(f"[bold {self._ACCENT}]OpenKyrozen[/]  {provider_name} · {model_name}")
+    self.console.print(f"[{self._MUTED}]/help for commands · /quit to close[/]")
 
 
 def _run_recovered_tasks(self, *, max_tasks: int = 20) -> list[dict[str, Any]]:

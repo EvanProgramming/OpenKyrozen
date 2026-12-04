@@ -217,7 +217,7 @@ class Backend:
     from .navigation import (_new_chat_id, _register_chat, _chat_title, _scope_chats, _navigation_groups, navigation, _bind_chat, _switch_chat, _emit_bound_state, _delete_navigation_item, _delete_navigation_item_locked, _trash_project, _trash_vectors, _history_path, _remove_tree)
 
     from .onboarding import (start, _check_for_update, prompt_api_key, prompt_provider, prompt_model,
-                             configure_main_model, _prompt_onboarding_learning, _complete_onboarding,
+                             configure_main_model, _complete_onboarding,
                              _continue_onboarding, configure_provider, custom_provider_command,
                              custom_provider_input_prompt, custom_provider_input)
 

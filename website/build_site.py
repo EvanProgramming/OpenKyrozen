@@ -70,7 +70,7 @@ PAGES = {
             "intro": "Explore a terminal AI agent for coding, research, and workspace tasks, with project tools, persistent memory, model choice, and explicit limits on actions and learning.",
             "body": """
 <section class="section feature-list">
-  <article class="feature-row"><span class="card-index">01</span><div><p class="eyebrow">TERMINAL-NATIVE</p><h2>Work where your project lives.</h2><p>Use the Bubble Tea terminal interface or the command-line agent to explore a workspace, edit files, run commands, work with Git, and inspect project history. The local browser UI is unmaintained. REST and MCP interfaces are available for integrations.</p></div><div class="feature-tags"><span>CLI + TUI</span><span>Optional Web API</span><span>MCP</span></div></article>
+  <article class="feature-row"><span class="card-index">01</span><div><p class="eyebrow">TERMINAL-NATIVE</p><h2>Work where your project lives.</h2><p>Use the Bubble Tea terminal interface or the command-line agent to explore a workspace, edit files, run commands, work with Git, and inspect project history. Integrations use REST, streaming chat, webhooks, or HTTP MCP.</p></div><div class="feature-tags"><span>CLI + TUI</span><span>HTTP API</span><span>MCP</span></div></article>
   <article class="feature-row" id="learning"><span class="card-index">02</span><div><p class="eyebrow">EVIDENCE-BASED LEARNING</p><h2>Improve from outcomes, not guesswork.</h2><p>OpenKyrozen records corrections, tool receipts, and acceptance evidence. Its learning system can propose reusable skills and workflow improvements after repeated work, then applies evidence gates before promotion. It does not grant capabilities, approve actions, or modify model weights.</p><a class="text-link" href="/docs/self-evolution/">How self-learning works <span aria-hidden="true">↗</span></a></div><div class="feature-tags"><span>Receipts</span><span>Acceptance evidence</span><span>Promotion gates</span></div></article>
   <article class="feature-row" id="memory"><span class="card-index">03</span><div><p class="eyebrow">DURABLE CONTEXT</p><h2>Carry useful knowledge across sessions.</h2><p>SQLite is the authoritative store for sessions, events, tasks, memory claims, and learning state. The optional Chroma index is derived and can be rebuilt; it is not the only copy of durable records.</p><a class="text-link" href="/docs/architecture/">Read the architecture guide <span aria-hidden="true">↗</span></a></div><div class="feature-tags"><span>SQLite</span><span>Scoped memory</span><span>Rebuildable index</span></div></article>
   <article class="feature-row"><span class="card-index">04</span><div><p class="eyebrow">YOUR MODEL CHOICE</p><h2>Bring the provider that fits the task.</h2><p>Configure supported hosted providers or a local Ollama model, set defaults, and use documented fallback behavior. Credentials belong in environment variables or OpenKyrozen’s encrypted configuration flow.</p><a class="text-link" href="/docs/configuration/">See provider configuration <span aria-hidden="true">↗</span></a></div><div class="feature-tags"><span>Hosted models</span><span>Ollama</span><span>Configurable routing</span></div></article>
@@ -122,7 +122,7 @@ kyrozen</code></pre></div>
   <details><summary>Does OpenKyrozen keep all data on my computer?</summary><p>Application state is stored locally by default, with SQLite as the authoritative store. When you use a hosted model provider, the prompt content needed for that request is sent to that provider. A local model such as Ollama can be configured when you want local inference.</p></details>
   <details><summary>Which model providers can I use?</summary><p>OpenKyrozen supports multiple hosted provider families and local Ollama. You can configure provider defaults and fallback behavior. See the configuration guide for the current list and setup details.</p><a class="text-link" href="/docs/configuration/">Provider configuration <span aria-hidden="true">↗</span></a></details>
   <details><summary>Can it run commands or change files without asking?</summary><p>Ask and Plan modes are read-only. Agent actions go through capability checks and approval controls. Review the active mode and approval settings before granting access to high-impact tools.</p></details>
-  <details><summary>Does it include a web interface?</summary><p>Yes. The browser UI is unmaintained. Run <code>kyrozen</code> for the maintained terminal interface.</p></details>
+  <details><summary>How do I connect another application?</summary><p>Start the HTTP API server for REST, streaming chat, webhooks, or MCP. Use <code>kyrozen</code> for an interactive terminal session.</p></details>
   <details><summary>Which operating systems and Python versions are supported?</summary><p>The project documents installation for macOS, Linux, and Windows, and supports Python 3.12 and 3.13.</p></details>
   <details><summary>Is OpenKyrozen open source?</summary><p>Yes. The project is released under the MIT License.</p><a class="text-link" href="https://github.com/EvanProgramming/OpenKyrozen">View the source on GitHub <span aria-hidden="true">↗</span></a></details>
 </section>
@@ -176,7 +176,7 @@ kyrozen</code></pre></div>
             "intro": "了解这款用于编程、研究和工作区任务的终端 AI 智能体，以及它的项目工具、持久记忆、模型选择和操作边界。",
             "body": """
 <section class="section feature-list">
-  <article class="feature-row"><span class="card-index">01</span><div><p class="eyebrow">终端原生</p><h2>在项目所在的位置工作。</h2><p>使用 Bubble Tea 终端界面或命令行智能体探索工作区、编辑文件、运行命令、操作 Git 并查看项目历史。本地浏览器界面已停止维护。其他工具可以通过 REST API 或 MCP 接入。</p></div><div class="feature-tags"><span>CLI + TUI</span><span>可选 Web API</span><span>MCP</span></div></article>
+  <article class="feature-row"><span class="card-index">01</span><div><p class="eyebrow">终端原生</p><h2>在项目所在的位置工作。</h2><p>使用 Bubble Tea 终端界面或命令行智能体探索工作区、编辑文件、运行命令、操作 Git 并查看项目历史。其他工具可以通过 REST、流式聊天、Webhook 或 HTTP MCP 接入。</p></div><div class="feature-tags"><span>CLI + TUI</span><span>HTTP API</span><span>MCP</span></div></article>
   <article class="feature-row" id="learning"><span class="card-index">02</span><div><p class="eyebrow">基于证据的学习</p><h2>根据结果改进，而不是猜测。</h2><p>OpenKyrozen 会记录纠正、工具回执和验收证据。重复的工作可以形成可复用技能和流程改进，但晋升前必须经过证据检查。它不会增加能力权限、批准操作或修改模型权重。</p><a class="text-link" href="/docs/self-evolution/">自学习如何运作 <span aria-hidden="true">↗</span></a></div><div class="feature-tags"><span>工具回执</span><span>验收证据</span><span>晋升门槛</span></div></article>
   <article class="feature-row" id="memory"><span class="card-index">03</span><div><p class="eyebrow">持久上下文</p><h2>在不同会话间保留有用知识。</h2><p>SQLite 是会话、事件、任务、记忆声明和学习状态的权威存储。可选的 Chroma 索引是派生数据，可以重建，不是持久记录的唯一副本。</p><a class="text-link" href="/docs/architecture/">阅读架构说明 <span aria-hidden="true">↗</span></a></div><div class="feature-tags"><span>SQLite</span><span>作用域记忆</span><span>可重建索引</span></div></article>
   <article class="feature-row"><span class="card-index">04</span><div><p class="eyebrow">模型由你选择</p><h2>为任务选择合适的服务商。</h2><p>配置托管模型服务商或本地 Ollama 模型，设置默认项并使用文档说明的回退行为。凭据应存放在环境变量或 OpenKyrozen 的加密配置流程中。</p><a class="text-link" href="/docs/configuration/">查看服务商配置 <span aria-hidden="true">↗</span></a></div><div class="feature-tags"><span>托管模型</span><span>Ollama</span><span>可配置路由</span></div></article>
@@ -228,7 +228,7 @@ kyrozen</code></pre></div>
   <details><summary>所有数据都会留在我的电脑上吗？</summary><p>默认情况下，应用状态保存在本地，SQLite 是权威存储。使用托管模型服务商时，该请求所需的提示内容会发送给相应服务商。如果希望本地推理，可以配置 Ollama 等本地模型。</p></details>
   <details><summary>可以使用哪些模型服务商？</summary><p>OpenKyrozen 支持多种托管模型服务商，也支持本地 Ollama。你可以配置默认服务商和回退行为。当前列表与设置细节见配置指南。</p><a class="text-link" href="/docs/configuration/">模型服务商配置 <span aria-hidden="true">↗</span></a></details>
   <details><summary>它会不会不经询问就运行命令或修改文件？</summary><p>Ask 和 Plan 模式为只读。Agent 操作受能力权限和审批控制。启用高影响工具前，请检查当前模式与审批设置。</p></details>
-  <details><summary>它有网页界面吗？</summary><p>有。浏览器界面已停止维护。运行 <code>kyrozen</code> 可打开持续维护的终端界面。</p></details>
+  <details><summary>怎样接入其他应用？</summary><p>启动 HTTP API 服务即可使用 REST、流式聊天、Webhook 或 MCP。交互操作请运行 <code>kyrozen</code> 打开终端。</p></details>
   <details><summary>支持哪些操作系统和 Python 版本？</summary><p>项目提供 macOS、Linux 和 Windows 的安装说明，支持 Python 3.12 和 3.13。</p></details>
   <details><summary>OpenKyrozen 是开源软件吗？</summary><p>是。项目使用 MIT 许可证发布。</p><a class="text-link" href="https://github.com/EvanProgramming/OpenKyrozen">在 GitHub 查看源码 <span aria-hidden="true">↗</span></a></details>
 </section>
@@ -319,7 +319,7 @@ def document(lang, slug, page):
     schema_data = {"@context": "https://schema.org", "@graph": graph}
     schema = '<script type="application/ld+json">' + json.dumps(schema_data, ensure_ascii=False) + '</script>'
     label = "OpenKyrozen — A local-first terminal agent" if lang == "en" else "OpenKyrozen — 本地优先的终端智能体"
-    image_alt = "OpenKyrozen terminal interface showing a project, task progress, and workspace context" if lang == "en" else "OpenKyrozen 终端界面，展示项目、任务进度与工作区上下文"
+    image_alt = "OpenKyrozen conversation about an empty CSV export, with tool results and the message editor" if lang == "en" else "OpenKyrozen 终端中的 CSV 导出对话、工具结果和消息输入框"
     main_label = "Main content" if lang == "en" else "主要内容"
     return f"""<!doctype html>
 <html lang="{'en' if lang == 'en' else 'zh-CN'}" class="no-js">
@@ -359,7 +359,7 @@ def document(lang, slug, page):
         <p class="hero-intro">{escape(page['intro'])}</p>
         {home_install_html(lang) if slug == 'home' else ''}
       </div>
-      {('<figure class="hero-visual"><div class="visual-topline"><span>OPENKYROZEN / TUI</span><span>PROJECT CONTEXT</span></div><img src="/assets/cockpit.svg" alt="' + escape(image_alt, quote=True) + '" width="1200" height="720"><figcaption><span class="status-dot" aria-hidden="true"></span>' + ('Terminal-native · Evidence-backed · Local-first' if lang == 'en' else '终端原生 · 证据驱动 · 本地优先') + '</figcaption></figure>') if slug == 'home' else ''}
+      {('<figure class="hero-visual"><img src="/assets/terminal.png" alt="' + escape(image_alt, quote=True) + '" width="1824" height="928"><figcaption>' + ('Example session · Fixing a CSV export' if lang == 'en' else '示例对话 · 修复 CSV 导出') + '</figcaption></figure>') if slug == 'home' else ''}
     </section>
     {page['body']}
   </main>

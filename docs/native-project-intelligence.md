@@ -21,8 +21,8 @@ Ask and Plan can use `graph_status`, `graph_query`, `graph_explain`,
 cache. Failed updates restore the last valid graph. Query output maps private
 mirror paths back to project paths before it reaches the model or UI.
 
-The Bubble Tea activity rail always shows a deterministic community-colored
-mini-map. Press `g` or use `/graph open`; then use arrows or `hjkl` to select,
+Open the project graph with `/graph open`. Its detail screen lists nodes,
+neighbors and source locations. Use arrows or `hjkl` to select,
 `+`/`-` to zoom, `/` to search, `Tab` to cycle communities, `Enter` for
 neighbors, `p` to select path endpoints, `r` to refresh, and `Esc` to close.
 Mouse clicks select and the wheel zooms.

@@ -17,7 +17,7 @@ from openkyrozen.tools import allowed_tool_names, resolve_capabilities, tool_cap
 from openkyrozen.agent.compaction import retain_context_digests
 
 from fastapi import FastAPI, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 import uvicorn
 
 def _normalise_session_id(self, raw_session_id: Any) -> str:

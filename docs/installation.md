@@ -45,17 +45,17 @@ make run
 
 `make install` creates `venv/`, installs the project and optional integrations, and downloads Playwright Chromium for browser tests. `make install-core` installs the smaller web and Anthropic development environment without the complete browser extras. On Windows, use the supplied `setup.bat` and `run.bat`; the Makefile targets macOS, Linux, and WSL.
 
-To run against a project directory, use `kyrozen --project /path/to/project` or `kyrozen-web --project /path/to/project`. Bare `kyrozen` uses the persistent global workspace. See [usage](usage.md) for workspace rules.
+To run against a project directory, use `kyrozen --project /path/to/project` or `kyrozen-api --project /path/to/project`. Bare `kyrozen` uses the persistent global workspace. See [usage](usage.md) for workspace rules.
 
-## Start the browser UI
+## Start the HTTP API
 
-The browser UI is unmaintained. Run `kyrozen` for the maintained terminal interface.
+The source checkout provides `kyrozen-api` and its compatibility alias `kyrozen-web`. With the pinned v3.0.0 release, use `kyrozen-web`.
 
 ```sh
-kyrozen-web --host 127.0.0.1 --port 8000
+kyrozen-api --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000`. To bind beyond loopback, set a non-empty `KYROZEN_SERVER_TOKEN` before starting the server and protect that secret. The server refuses unauthenticated non-loopback clients when no token is configured. See [security](security.md) and the [API guide](api.md).
+Run `curl http://127.0.0.1:8000/api/health` in a second terminal. To bind beyond loopback, set a non-empty `KYROZEN_SERVER_TOKEN` before starting the server and protect that secret. The server refuses unauthenticated non-loopback clients when no token is configured. See [security](security.md) and the [API guide](api.md).
 
 ## Configure a provider
 

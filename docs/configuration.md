@@ -117,11 +117,11 @@ encrypted in `~/.kyrozen_config.json`. Set `provider: custom` and
 `custom_profile: <name>` in a sub-agent role to use a different profile; a
 `model` value can override the profile's complex model for that role.
 
-## Web server
+## HTTP API server
 
 ```bash
-kyrozen-web --host 127.0.0.1 --port 8000
-KYROZEN_SERVER_TOKEN=change-me kyrozen-web --host 0.0.0.0 --port 8000
+kyrozen-api --host 127.0.0.1 --port 8000
+KYROZEN_SERVER_TOKEN=change-me kyrozen-api --host 0.0.0.0 --port 8000
 ```
 
 Use a token whenever the server is reachable beyond localhost. The Docker image uses /app as its project root; mount persistent state separately when deploying it.

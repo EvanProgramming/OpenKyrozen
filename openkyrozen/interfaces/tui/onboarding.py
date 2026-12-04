@@ -71,11 +71,7 @@ def start(self, payload: dict[str, Any], request_id: str) -> None:
         self.navigation(request_id)
         self.usage(request_id)
         if self._onboarding_kind:
-            self.emit(
-                "prompt", request_id, kind="onboarding", onboarding=self._onboarding_kind,
-                previous_version=onboarding_previous_version,
-                version=getattr(runtime, "RELEASE_VERSION", ""),
-            )
+            self._continue_onboarding(request_id)
         elif (not configured and getattr(config, "provider", "") == "ollama"
               and not (config.model_main not in {"", "auto"} or config.model_simple or config.model_complex)):
             self.prompt_model(request_id)
@@ -125,15 +121,18 @@ def prompt_provider(self, request_id: str | None = None) -> None:
 def prompt_model(self, request_id: str | None = None) -> None:
     runtime = self.agent
     config = runtime._provider_config or self._quiet_call(runtime.detect_provider)
-    choices = []
+    choices = list(dict.fromkeys(["auto", *(model for model in runtime.PROVIDER_DEFAULT_MODELS.get(config.provider, ()) if model)]))
+    hint = "Use Tab to cycle suggestions, type a model name, or keep auto."
     if config.provider == "ollama":
         choices = [item[0] for item in runtime.discover_ollama_models(config.base_url)]
+        hint = "Enter an installed Ollama tag."
+        if choices:
+            hint = "Tab cycles installed tags: " + ", ".join(choices)
     self.emit(
         "prompt", request_id, kind="model", provider=config.provider,
         current=config.model_main or "auto", choices=choices,
         onboarding=bool(self._onboarding_kind),
-        message=("Installed Ollama models (suggestions only): " + ", ".join(choices)
-                 if choices else "Enter the exact model name. For Ollama, choose an installed tag."),
+        message=hint,
     )
 
 
@@ -153,7 +152,7 @@ def configure_main_model(self, model: str | None = None, request_id: str | None 
         )
         self.emit("response", request_id, text=message)
         if configured and self._onboarding_kind == "new":
-            self._prompt_onboarding_learning(request_id)
+            self.emit("prompt", request_id, kind="permissions", selected=runtime.interaction_envelope()["permission_mode"])
         elif configured and self._onboarding_kind == "update":
             self._complete_onboarding(request_id)
         elif not configured and config.provider == "ollama":
@@ -164,15 +163,6 @@ def configure_main_model(self, model: str | None = None, request_id: str | None 
             self.status("ready" if configured else "waiting", message, request_id)
     except (ValueError, OSError, RuntimeError) as exc:
         self.emit("error", request_id, code="model_setup_failed", error=_redact(exc))
-
-
-def _prompt_onboarding_learning(self, request_id: str | None = None) -> None:
-    runtime = self.agent
-    self.emit(
-        "prompt", request_id, kind="self_learning", features=self._features(),
-        runtime=runtime.learning_runtime(), cost_source=runtime.learning_cost_source(),
-        onboarding=True,
-    )
 
 
 def _complete_onboarding(self, request_id: str | None = None) -> None:
@@ -239,7 +229,7 @@ def configure_provider(self, provider: str, api_key: str | None = None,
         if not configured and not self._quiet_call(runtime.provider_is_configured, config):
             self.prompt_api_key(request_id=request_id)
         elif self._onboarding_kind == "new":
-            self._prompt_onboarding_learning(request_id)
+            self.prompt_model(request_id)
         elif self._onboarding_kind == "update":
             self._complete_onboarding(request_id)
         else:
@@ -309,7 +299,7 @@ def custom_provider_input(self, value: str, request_id: str | None = None) -> No
         self.emit("ready", request_id, configured=True, provider="custom",
                   model=self.agent._provider_config.model_simple)
         if self._onboarding_kind == "new":
-            self._prompt_onboarding_learning(request_id)
+            self.prompt_model(request_id)
         elif self._onboarding_kind == "update":
             self._complete_onboarding(request_id)
     except (ValueError, OSError) as exc:

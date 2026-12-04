@@ -31,6 +31,7 @@ PACKAGE_FILES = {
 }
 DOCKER_FILES = {"Dockerfile", ".dockerignore", "requirements.txt"}
 WHEEL_SCRIPTS = {
+    "scripts/api_workflow_acceptance.py",
     "scripts/wheel_smoke.py",
     "scripts/tui_workflow_acceptance.py",
 }

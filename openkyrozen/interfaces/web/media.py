@@ -4,7 +4,7 @@ import os
 import subprocess
 
 from fastapi import FastAPI, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 import uvicorn
 
 async def api_transcribe(self, request: Request):

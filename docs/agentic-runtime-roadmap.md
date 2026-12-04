@@ -1,7 +1,7 @@
 # Agentic runtime roadmap
 
 OpenKyrozen now has one durable interaction state machine across the classic
-CLI, Bubble Tea TUI, web UI, REST, and SSE. Ask and Plan are read-only; accepted
+CLI, Bubble Tea TUI, REST, and SSE. Ask and Plan are read-only; accepted
 plans become evidence-gated `TaskManager` work in Agent mode. V3 supports native tool calls on capable providers, archives older tool results and compacts history while preserving call and reply identities. Managed shell commands can use filesystem sandboxing on Linux and macOS. [Provider contracts](providers.md) · [Context and receipts](architecture.md) · [Sandbox availability](security.md)
 
 ## Further work

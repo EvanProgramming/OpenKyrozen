@@ -48,6 +48,7 @@ class DistributionTests(unittest.TestCase):
             "installer-update": (["install.ps1", "openkyrozen/updates/service.py"], {"python", "wheel", "updates", "docker"}),
             "package": (["pyproject.toml"], {"python", "wheel", "updates", "docker"}),
             "wheel-acceptance": (["scripts/wheel_smoke.py"], {"python", "wheel"}),
+            "api-acceptance": (["scripts/api_workflow_acceptance.py"], {"python", "wheel"}),
             "update-acceptance": (["scripts/update_workflow_acceptance.py"], {"python", "updates"}),
             "docker": (["Dockerfile"], {"docker"}),
             "workflow": ([".github/workflows/ci.yml"], {"all"}),
@@ -106,6 +107,7 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(project["requires-python"], ">=3.12,<3.14")
         self.assertEqual(project["scripts"]["kyrozen"], "openkyrozen.interfaces.cli.launcher:main")
         self.assertEqual(project["scripts"]["kyrozen-backend"], "openkyrozen.interfaces.tui.backend:main")
+        self.assertEqual(project["scripts"]["kyrozen-api"], "openkyrozen.interfaces.web.app:main_entry")
         self.assertEqual(project["scripts"]["kyrozen-web"], "openkyrozen.interfaces.web.app:main_entry")
         self.assertEqual(project["scripts"]["kyrozen-bootstrap-gh"], "openkyrozen.tools.github_cli:main")
         self.assertIn("tui_launcher", document["tool"]["setuptools"]["py-modules"])
@@ -163,7 +165,7 @@ class DistributionTests(unittest.TestCase):
         self.assertIn("RELEASE_TAG", workflow)
         self.assertIn('test "$tag_version" = "$package_version"', workflow)
         self.assertIn('python -m pip install -e ".[web]"', workflow)
-        self.assertIn("tests.test_server.ServerBoundaryTests.test_browser_token_bootstrap", workflow)
+        self.assertIn("tests.test_server.ServerBoundaryTests.test_api_token_headers_are_required_when_configured", workflow)
         self.assertIn("tests.test_task_consistency.TaskConsistencyTests.test_multi_task_plan", workflow)
         self.assertIn("python scripts/wheel_smoke.py", workflow)
         self.assertIn("openkyrozen-tui-", workflow)
@@ -173,7 +175,7 @@ class DistributionTests(unittest.TestCase):
         self.assertIn("Install the tagged release with PowerShell 7", workflow)
         self.assertIn("irm \"https://raw.githubusercontent.com/EvanProgramming/OpenKyrozen/$env:RELEASE_TAG/install.ps1\" | iex", workflow)
         smoke = (ROOT / "scripts" / "wheel_smoke.py").read_text(encoding="utf-8")
-        self.assertIn("/api/auth/session", smoke)
+        self.assertIn("api_workflow_acceptance.py", smoke)
         self.assertIn("_task_status_counts", smoke)
 
     def test_public_install_paths_pin_the_verified_release(self):
@@ -564,7 +566,7 @@ exit 0
 
     def test_docker_starts_server_in_explicit_project_mode(self):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-        self.assertIn('"openkyrozen.interfaces.web.app", "--project", "/app"', dockerfile)
+        self.assertIn('"kyrozen-api", "--project", "/app"', dockerfile)
         self.assertIn("pip install --no-cache-dir --no-deps .", dockerfile)
 
 

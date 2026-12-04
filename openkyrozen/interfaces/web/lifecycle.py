@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from fastapi import FastAPI, Request, HTTPException, Depends
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 import uvicorn
 
 def _load_plugins(self):
@@ -71,7 +71,7 @@ def _server_parser(self):
     service = self
     import argparse
 
-    parser = argparse.ArgumentParser(description="OpenKyrozen Web Server")
+    parser = argparse.ArgumentParser(description="OpenKyrozen HTTP API server")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--project", metavar="PATH", help="operate directly on this project directory")
     mode.add_argument("--global", dest="global_mode", action="store_true",

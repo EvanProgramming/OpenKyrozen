@@ -778,7 +778,7 @@ class TUIProtocolTests(unittest.TestCase):
         self.assertEqual(events[-1]["event"], "status")
         self.assertEqual(events[-1]["state"], "ready")
 
-    def test_new_install_onboarding_defers_provider_prompt(self):
+    def test_new_install_onboarding_opens_provider_picker(self):
         context = type("Context", (), {
             "active_root": Path("/tmp/openkyrozen-onboarding-workspace"),
             "is_global": True,
@@ -800,15 +800,15 @@ class TUIProtocolTests(unittest.TestCase):
         events = [json.loads(line) for line in self.output.getvalue().splitlines()]
         prompts = [event for event in events if event["event"] == "prompt"]
         self.assertEqual(len(prompts), 1)
-        self.assertEqual(prompts[0]["kind"], "onboarding")
+        self.assertEqual(prompts[0]["kind"], "provider")
         self.assertNotIn("api_key", [event.get("kind") for event in prompts])
 
-    def test_onboarding_learning_choice_completes_setup(self):
+    def test_onboarding_permission_choice_completes_setup(self):
         self.backend._onboarding_kind = "new"
-        with patch.object(self.backend.agent, "set_learning_policy", return_value="remote"), \
+        with patch.object(self.backend.agent, "set_permission_mode", return_value={"permission_mode": "ask"}), \
                 patch.object(self.backend, "interaction"), \
                 patch.object(self.backend, "status"):
-            self.backend._command("self_learning", {"mode": "remote", "onboarding": True}, "learning-1")
+            self.backend._command("permissions", "ask", "permissions-1")
         events = [json.loads(line) for line in self.output.getvalue().splitlines()]
         self.assertEqual([event["event"] for event in events], ["response", "onboarding_complete"])
         self.assertEqual(events[-1]["kind"], "new")
@@ -955,7 +955,7 @@ class TUIProtocolTests(unittest.TestCase):
         self.assertIn("chat-current", events[0]["text"])
         self.assertIn("/rollback 1 confirm", events[1]["text"])
         restore.assert_called_once_with("hist_current", confirm="rollback", expected_head="hist_current")
-        navigation.assert_called_once_with("rollback-2")
+        navigation.assert_called_once_with("rollback-2", replace_messages=True)
         interaction.assert_called_once_with("rollback-2")
         graph_state.assert_called_once_with("rollback-2")
         usage.assert_called_once_with("rollback-2")
