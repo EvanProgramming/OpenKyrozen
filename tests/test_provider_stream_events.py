@@ -137,6 +137,59 @@ class StreamEventContractTests(unittest.TestCase):
         self.assertEqual(response.continuation.payload["assistant"]["reasoning_content"], "opaque reasoning")
         self.assertFalse(any("opaque" in event.text for event in events if isinstance(event, TextDelta)))
 
+    def test_fallback_forwards_deltas_before_terminal_and_never_retries_partial_output(self):
+        import threading
+        from openkyrozen.providers.fallback import FallbackProvider
+
+        resume = threading.Event()
+        class Child:
+            name = "custom"
+            config = SimpleNamespace(model_simple="m", model_complex="m", provider="custom")
+            def chat_response_stream(self, messages, model=None, *, tools=None):
+                yield TextDelta("live")
+                if not resume.wait(timeout=2):
+                    raise AssertionError("Delta was buffered")
+                raise ConnectionError("stream interrupted")
+
+        wrapper = FallbackProvider.__new__(FallbackProvider)
+        wrapper._primary = Child()
+        fallback = Mock(spec=Child)
+        fallback.name = "backup"
+        wrapper._fallbacks = [fallback]
+        events = get_model_events(wrapper, [], "m")
+        self.assertEqual(next(events), TextDelta("live"))
+        resume.set()
+        self.assertIsInstance(next(events), ResponseError)
+        self.assertEqual(list(events), [])
+        fallback.chat_response_stream.assert_not_called()
+
+    def test_failed_primary_can_stream_fallback_usage_and_final_response(self):
+        from openkyrozen.providers.errors import ProviderError, ProviderErrorKind
+        from openkyrozen.providers.fallback import FallbackProvider
+
+        response = ModelResponse(text="from backup", usage={"completion_tokens": 2}, finish_reason=FinishReason.FINAL)
+        class Primary:
+            name = "primary"
+            config = SimpleNamespace(model_simple="primary-model", model_complex="large", provider="custom")
+            def chat_response_stream(self, messages, model=None, *, tools=None):
+                yield ResponseError(ProviderError(ProviderErrorKind.AUTHENTICATION))
+        class Backup:
+            name = "backup"
+            config = SimpleNamespace(model_simple="backup-model", model_complex="large", provider="custom")
+            def chat_response_stream(self, messages, model=None, *, tools=None):
+                self.request_model = model
+                yield TextDelta("from ")
+                yield TextDelta("backup")
+                yield UsageUpdate(response.usage)
+                yield ResponseComplete(response)
+        wrapper = FallbackProvider.__new__(FallbackProvider)
+        backup = Backup()
+        wrapper._primary, wrapper._fallbacks = Primary(), [backup]
+        self.assertEqual(list(get_model_events(wrapper, [], "primary-model")), [
+            TextDelta("from "), TextDelta("backup"), UsageUpdate(response.usage), ResponseComplete(response),
+        ])
+        self.assertEqual(backup.request_model, "backup-model")
+
     def test_fallback_does_not_advertise_buffered_tool_deltas_as_streaming(self):
         from openkyrozen.providers.fallback import FallbackProvider
         from openkyrozen.providers.models import ProviderCapabilities

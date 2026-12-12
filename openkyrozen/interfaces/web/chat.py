@@ -102,7 +102,7 @@ def _get_or_create_session(self, session_id: str, user_id: str = "anonymous") ->
             if not messages and journal_head is None:
                 persisted = runtime.memory_bank.store.list_events(
                     event_type="session.message", limit=service._MAX_SESSION_MESSAGES,
-                    workspace_id=runtime.memory_bank.workspace_id, session_id=session_id,
+                    workspace_id=service._legacy_session_workspace_id(), session_id=session_id,
                     user_id=user_id,
                 )
                 for event in reversed(persisted):
@@ -111,7 +111,7 @@ def _get_or_create_session(self, session_id: str, user_id: str = "anonymous") ->
                         messages.append({"role": payload["role"], "content": payload["content"]})
             context_events = service._agent.memory_bank.store.list_events(
                 event_type="context.status", limit=1,
-                workspace_id=runtime.memory_bank.workspace_id, session_id=session_id,
+                workspace_id=service._legacy_session_workspace_id(), session_id=session_id,
                 user_id=user_id,
             )
             service._sessions[session_id] = {
@@ -341,7 +341,7 @@ def _run_session_chat(self, session: dict[str, Any], message: str, *, on_runtime
                 if not _SECRET_RE.search(transcript):
                     runtime.memory_bank.add_log(transcript, metadata={"source": "web_conversation"})
             if session["context"]:
-                runtime.memory_bank.store.append_event("context.status", session["context"], user_id=self._SERVER_ACTOR_ID, workspace_id=runtime.memory_bank.workspace_id, session_id=bound.session_id)
+                runtime.memory_bank.store.append_event("context.status", session["context"], user_id=self._SERVER_ACTOR_ID, workspace_id=self._legacy_session_workspace_id(), session_id=bound.session_id)
             return reply
 
 

@@ -50,14 +50,14 @@ def record_outcome(self, run: dict[str, str], receipts: list[dict[str, Any]], *,
 
 
 def _artifact_outcomes(self, skill_id: str) -> list[dict[str, Any]]:
-    events = self.store.list_events("learning.outcome", limit=10000, workspace_id=self.memory.workspace_id)
+    events = self.store.list_events("learning.outcome", limit=10000, workspace_id=self.memory.workspace_id, user_id=self.memory.user_id)
     return [event["payload"] for event in reversed(events)
             if any(item.get("skill_id") == skill_id for item in event["payload"].get("receipts", []))]
 
 
 def _proposal_for_skill(self, skill_id: str) -> dict[str, Any] | None:
     return next((proposal for proposal in self.store.list_proposals(
-        workspace_id=self.memory.workspace_id, limit=10000)
+        workspace_id=self.memory.workspace_id, user_id=self.memory.user_id, limit=10000)
         if proposal.get("validation", {}).get("skill_id") == skill_id), None)
 
 
@@ -111,9 +111,10 @@ def _reconcile_artifact(self, skill_id: str) -> str | None:
 
 def validate_and_activate(self, proposal_id: str, *, validation: dict[str, Any]) -> bool:
     if validation.get("success") is not True:
-        self.store.update_proposal(proposal_id, status="rejected", validation=validation)
+        self.store.update_proposal(proposal_id, status="rejected", validation=validation,
+                                   workspace_id=self.memory.workspace_id, user_id=self.memory.user_id)
         return False
-    proposal = next((p for p in self.store.list_proposals(workspace_id=self.memory.workspace_id, limit=10000)
+    proposal = next((p for p in self.store.list_proposals(workspace_id=self.memory.workspace_id, user_id=self.memory.user_id, limit=10000)
                      if p["id"] == proposal_id), None)
     if not proposal:
         return False

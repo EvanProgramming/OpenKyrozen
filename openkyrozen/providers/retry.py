@@ -308,6 +308,9 @@ def provider_event_stream(fn):
                 if existing is None:
                     state.cancelled.set()
             return
+        if getattr(fn, "_provider_retry_managed", False) is True:
+            yield from fn(self, messages, model, tools=tools)
+            return
         state = _request.get()
         iterator = None
         terminal = False

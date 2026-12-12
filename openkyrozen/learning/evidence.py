@@ -21,7 +21,7 @@ def record_shadow_replay(self, proposal_id: str, candidate: list[dict[str, Any]]
                          predecessor: list[dict[str, Any]]) -> dict[str, Any]:
     """Record paired, already-sandboxed replay results without executing commands."""
     proposal = next((item for item in self.store.list_proposals(
-        workspace_id=self.memory.workspace_id, limit=10000) if item["id"] == proposal_id), None)
+        workspace_id=self.memory.workspace_id, user_id=self.memory.user_id, limit=10000) if item["id"] == proposal_id), None)
     if not proposal or not candidate or len(candidate) != len(predecessor):
         raise ValueError("proposal and equal non-empty paired replay results are required")
     candidate_ids = [str(item.get("case_id", "")) for item in candidate]
@@ -102,7 +102,7 @@ def record_shadow_replay(self, proposal_id: str, candidate: list[dict[str, Any]]
 
 def verifier_reliability(self, verifier_id: str) -> dict[str, Any]:
     outcomes = [event["payload"] for event in self.store.list_events(
-        "learning.outcome", limit=10000, workspace_id=self.memory.workspace_id)]
+        "learning.outcome", limit=10000, workspace_id=self.memory.workspace_id, user_id=self.memory.user_id)]
     accepted = {item.get("run_id") for item in outcomes
                 if item.get("source") == verifier_id and item.get("verified") and item.get("success")}
     corrected = {item.get("run_id") for item in outcomes if item.get("correction")}

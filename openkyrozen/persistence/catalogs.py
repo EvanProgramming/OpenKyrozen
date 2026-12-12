@@ -15,11 +15,14 @@ class CatalogsRepository:
                         workspace_id: str = "default", user_id: str = "local") -> str:
         now = utc_now()
         with self.database._lock, self.database.connection() as db:
-            db.execute(
+            saved = db.execute(
                 "INSERT INTO scheduled_jobs(id,name,interval_seconds,run_at,next_run_at,enabled,payload,user_id,workspace_id,created_at,updated_at) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,interval_seconds=excluded.interval_seconds,run_at=excluded.run_at,next_run_at=excluded.next_run_at,enabled=excluded.enabled,payload=excluded.payload,updated_at=excluded.updated_at",
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,interval_seconds=excluded.interval_seconds,run_at=excluded.run_at,next_run_at=excluded.next_run_at,enabled=excluded.enabled,payload=excluded.payload,updated_at=excluded.updated_at "
+                "WHERE scheduled_jobs.user_id=excluded.user_id AND scheduled_jobs.workspace_id=excluded.workspace_id",
                 (job_id, name, interval_seconds, run_at, next_run_at, int(enabled), self.database._json(payload or {}), user_id, workspace_id, now, now),
             )
+            if not saved.rowcount:
+                raise ValueError("Schedule ID is unavailable in this workspace")
         return job_id
 
 
@@ -58,11 +61,13 @@ class CatalogsRepository:
                 interval = row["interval_seconds"]
                 next_run = now if not interval else datetime.fromisoformat(now) + timedelta(seconds=float(interval))
                 next_run_at = next_run.isoformat() if interval else row["next_run_at"]
-                db.execute(
-                    "UPDATE scheduled_jobs SET next_run_at=?,last_run_at=?,enabled=?,updated_at=? WHERE id=? AND enabled=1",
-                    (next_run_at, now, int(bool(interval)), now, row["id"]),
+                updated = db.execute(
+                    "UPDATE scheduled_jobs SET next_run_at=?,last_run_at=?,enabled=?,updated_at=? "
+                    "WHERE id=? AND enabled=1 AND next_run_at=?",
+                    (next_run_at, now, int(bool(interval)), now, row["id"], row["next_run_at"]),
                 )
-                claimed.append(dict(row, payload=self.database._loads(row["payload"], {}), next_run_at=next_run_at))
+                if updated.rowcount:
+                    claimed.append(dict(row, payload=self.database._loads(row["payload"], {}), next_run_at=next_run_at))
             return claimed
 
 

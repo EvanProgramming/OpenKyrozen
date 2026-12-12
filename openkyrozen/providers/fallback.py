@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import os
 from typing import Iterator
-from inspect import getattr_static
-from openkyrozen.providers.base import LLMProvider, get_model_response
-from openkyrozen.providers.models import ModelResponse, ProviderCapabilities, ProviderContractError, provider_identity
+from dataclasses import replace
+from openkyrozen.providers.base import LLMProvider, get_model_events, get_model_response
+from openkyrozen.providers.models import ModelResponse, ProviderCapabilities, ProviderContractError, ResponseError, provider_identity
 from openkyrozen.providers.registry import PROVIDER_DEFAULT_MODELS, PROVIDER_ENV_VARS, PROVIDER_FALLBACKS
 from openkyrozen.providers.config import ProviderConfig, provider_is_configured
 from openkyrozen.providers.factory import get_provider
 from openkyrozen.providers.errors import ProviderError, ProviderErrorKind, normalize_provider_error
-from openkyrozen.providers.retry import provider_request_scope, _retry_with_backoff, close_stream, backoff_delay, single_provider_attempt, manages_provider_retry, terminal_after_response, provider_call, provider_stream, budget_exhausted_error, wait_for_retry
+from openkyrozen.providers.retry import provider_request_scope, _retry_with_backoff, close_stream, backoff_delay, single_provider_attempt, manages_provider_retry, terminal_after_response, provider_call, provider_stream, provider_event_stream, budget_exhausted_error, wait_for_retry
 
 class FallbackProvider(LLMProvider):
     """Wraps multiple providers and falls back on failure."""
@@ -77,14 +77,10 @@ class FallbackProvider(LLMProvider):
             provider.get_capabilities(self._model_for(provider, model))
             for provider in [self._primary] + self._fallbacks
         )
-        # The fallback wrapper bridges structured events only after a full response.
-        return ProviderCapabilities(
-            native_tools=capabilities.native_tools,
-            strict_schemas=capabilities.strict_schemas,
-            parallel_calls=capabilities.parallel_calls,
-            text_streaming=capabilities.text_streaming,
-            reasoning_controls=capabilities.reasoning_controls,
-        )
+        children = [self._primary, *self._fallbacks]
+        real_streams = all(getattr(type(child), "chat_response_stream", None) not in
+                           (None, LLMProvider.chat_response_stream) for child in children)
+        return replace(capabilities, streaming_tool_calls=capabilities.streaming_tool_calls and real_streams)
 
     def chat(self, messages: list[dict[str, str]], model: str | None = None) -> tuple[str, dict | None]:
         return self.chat_response(messages, model).as_legacy_tuple()
@@ -148,8 +144,21 @@ class FallbackProvider(LLMProvider):
     @provider_stream
     @manages_provider_retry
     def chat_stream(self, messages: list[dict[str, str]], model: str | None = None) -> Iterator[str]:
+        yield from self._stream_candidates(messages, model, tools=None, structured=False)
+
+    @provider_event_stream
+    @manages_provider_retry
+    def chat_response_stream(self, messages, model=None, *, tools=None):
+        yield from self._stream_candidates(messages, model, tools=tools, structured=True)
+
+    def _stream_candidates(self, messages, model, *, tools, structured):
         with provider_request_scope() as state:
             candidates = [self._primary] + self._fallbacks
+            continuation, owner = self._continued_provider(messages, candidates)
+            if continuation is not None:
+                if owner is None:
+                    raise ProviderContractError("The provider that issued native calls is no longer available")
+                candidates = [owner]
             last_error = None
             round_number = 0
             retry_after = 0.0
@@ -163,23 +172,24 @@ class FallbackProvider(LLMProvider):
                         break
                     iterator = None
                     emitted = False
-                    mapped = self._model_for(provider, model)
+                    mapped = continuation.request_model if continuation is not None else self._model_for(provider, model)
                     def start():
                         nonlocal iterator
-                        iterator = iter(provider.chat_stream(messages, mapped))
+                        iterator = (get_model_events(provider, messages, mapped, tools=tools) if structured
+                                    else iter(provider.chat_stream(messages, mapped)))
                         return next(iterator, None)
                     try:
                         with single_provider_attempt():
-                            method = getattr_static(provider, "chat_stream", None)
-                            if getattr(method, "_provider_retry_managed", False) is True:
-                                first = start()
-                            else:
-                                first = _retry_with_backoff(start, max_retries=0, provider=provider.name, model=mapped)
+                            first = _retry_with_backoff(start, max_retries=0, provider=provider.name, model=mapped)
+                        if isinstance(first, ResponseError):
+                            raise first.error
                         if first is not None:
                             emitted = True
                             yield first
                         for chunk in iterator:
                             state.check()
+                            if isinstance(chunk, ResponseError):
+                                raise chunk.error
                             emitted = True
                             yield chunk
                         state.check()
@@ -188,6 +198,8 @@ class FallbackProvider(LLMProvider):
                         error = terminal_after_response(normalize_provider_error(exc, provider.name, mapped), state)
                         error.attempts = state.attempts
                         if emitted:
+                            error.retryable = False
+                            error.terminal = True
                             raise error
                         last_error = error
                         if error.retryable:

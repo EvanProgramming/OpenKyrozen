@@ -141,6 +141,9 @@ class WebService:
                 self._scheduler_instance.register_callback(name, self._run_scheduled_job)
         return self._scheduler_instance
 
+    def _legacy_session_workspace_id(self):
+        return self._agent.memory_bank.workspace_id
+
     @property
     def CHAT_HTML(self):
         return resources.files("openkyrozen.interfaces.web").joinpath("templates/chat.html").read_text(encoding="utf-8")

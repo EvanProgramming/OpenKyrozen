@@ -13,7 +13,8 @@ from typing import Any
 from openkyrozen.app.bootstrap import build_memory as MemoryBank
 
 
-def migrate_v1_chroma(source: str | Path, target_db: str | Path, *, workspace_id: str = "default") -> dict[str, Any]:
+def migrate_v1_chroma(source: str | Path, target_db: str | Path, *, workspace_id: str = "default",
+                      user_id: str = "local") -> dict[str, Any]:
     """Import v1 Chroma collections into v2 SQLite plus a rebuildable index."""
     source_path = Path(source).expanduser().resolve()
     target_path = Path(target_db).expanduser().resolve()
@@ -29,7 +30,7 @@ def migrate_v1_chroma(source: str | Path, target_db: str | Path, *, workspace_id
     if not backup.exists():
         shutil.copytree(source_path, backup)
     client = chromadb.PersistentClient(path=str(source_path), settings=Settings(anonymized_telemetry=False))
-    with closing(MemoryBank(target_path, workspace_id=workspace_id)) as memory:
+    with closing(MemoryBank(target_path, workspace_id=workspace_id, user_id=user_id)) as memory:
         imported_logs = 0
         imported_files = 0
         for name in ("agent_logs", "agent_files"):
@@ -62,7 +63,7 @@ def migrate_v1_chroma(source: str | Path, target_db: str | Path, *, workspace_id
             "imported_files": imported_files,
             "migrated_at": datetime.now(timezone.utc).isoformat(),
         }
-        memory.store.append_event("migration.v1_completed", report, workspace_id=workspace_id)
+        memory.store.append_event("migration.v1_completed", report, workspace_id=workspace_id, user_id=user_id)
         return report
 
 

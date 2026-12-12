@@ -30,7 +30,7 @@ def start(self, payload: dict[str, Any], request_id: str) -> None:
             project_path=project if isinstance(project, str) and project.strip() else None,
             global_mode=global_mode,
         )
-        self._active_session_id = self._new_chat_id()
+        self._active_session_id = self._startup_chat_id(payload)
         self._quiet_call(runtime.bind_interaction_scope, self._active_session_id)
         self._register_chat(self._active_session_id, title=None)
         config = self._quiet_call(runtime.detect_provider)
@@ -50,8 +50,8 @@ def start(self, payload: dict[str, Any], request_id: str) -> None:
             })
         else:
             self.graph_state(request_id)
-        if configured and not self._quiet_call(runtime._ensure_detached_learning_worker):
-            threading.Thread(target=runtime._background_learning_loop, daemon=True).start()
+        if configured:
+            self._start_background_learning()
         backup_path = runtime.memory_bank.store.database.last_backup_path
         self.emit("tasks", request_id, tasks=[
             {"id": item["id"], "description": item["description"], "status": item["status"]}

@@ -1,0 +1,25 @@
+name: OpenKyrozenAcceptance
+options:
+  deploymentTarget:
+    macOS: "15.0"
+targets:
+  WorkspaceAcceptance:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - WorkspaceAcceptance.swift
+      - path: fixture.json
+        buildPhase: resources
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.openkyrozen.tests.workspace
+      GENERATE_INFOPLIST_FILE: YES
+      CODE_SIGN_IDENTITY: "-"
+      SWIFT_VERSION: "5.0"
+schemes:
+  WorkspaceAcceptance:
+    build:
+      targets:
+        WorkspaceAcceptance: [test]
+    test:
+      targets: [WorkspaceAcceptance]
+      gatherCoverageData: false

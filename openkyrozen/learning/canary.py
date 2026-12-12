@@ -8,7 +8,7 @@ from openkyrozen.memory.models import _SECRET_RE
 def record_omission_trial(self, proposal_id: str, with_item: list[dict[str, Any]],
                           without_item: list[dict[str, Any]]) -> dict[str, Any]:
     proposal = next((item for item in self.store.list_proposals(
-        workspace_id=self.memory.workspace_id, limit=10000) if item["id"] == proposal_id), None)
+        workspace_id=self.memory.workspace_id, user_id=self.memory.user_id, limit=10000) if item["id"] == proposal_id), None)
     if not proposal or not with_item or len(with_item) != len(without_item):
         raise ValueError("proposal and equal non-empty omission results are required")
     left = [str(item.get("case_id", "")) for item in with_item]

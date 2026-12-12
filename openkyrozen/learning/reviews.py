@@ -7,11 +7,11 @@ from .models import CAPSULE_PROTOCOL, DEFAULT_CONSTITUTION, EVOLUTION_PROFILES, 
 from openkyrozen.memory.models import _SECRET_RE
 
 def pending_reviews(self, *, min_age_seconds: float = 30.0, limit: int = 1) -> list[dict[str, Any]]:
-    completed = self.store.list_events("learning.run_completed", limit=1000, workspace_id=self.memory.workspace_id)
+    completed = self.store.list_events("learning.run_completed", limit=1000, workspace_id=self.memory.workspace_id, user_id=self.memory.user_id)
     reviewed = {event["payload"].get("run_id") for event in self.store.list_events(
-        "learning.run_reviewed", limit=10000, workspace_id=self.memory.workspace_id)}
+        "learning.run_reviewed", limit=10000, workspace_id=self.memory.workspace_id, user_id=self.memory.user_id)}
     requested = {event["payload"].get("run_id") for event in self.store.list_events(
-        "learning.review_requested", limit=10000, workspace_id=self.memory.workspace_id)}
+        "learning.review_requested", limit=10000, workspace_id=self.memory.workspace_id, user_id=self.memory.user_id)}
     now, candidates = datetime.now(timezone.utc), []
     for event in reversed(completed):
         payload = event["payload"]

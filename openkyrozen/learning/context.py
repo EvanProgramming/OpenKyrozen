@@ -77,10 +77,10 @@ def artifact_context(self, run: dict[str, str]) -> tuple[str, list[dict[str, Any
 def negative_preflight(self, profile: str, task: str) -> list[dict[str, Any]]:
     signature = self.task_signature(profile, task)
     forgotten = {event["payload"].get("dependency") for event in self.store.list_events(
-        "learning.regression_cases_deactivated", limit=10000, workspace_id=self.memory.workspace_id)}
+        "learning.regression_cases_deactivated", limit=10000, workspace_id=self.memory.workspace_id, user_id=self.memory.user_id)}
     result = []
     for event in self.store.list_events("learning.regression_case_created", limit=10000,
-                                        workspace_id=self.memory.workspace_id):
+                                        workspace_id=self.memory.workspace_id, user_id=self.memory.user_id):
         payload = event["payload"]
         if payload.get("task_signature") == signature and not (set(payload.get("dependencies", [])) & forgotten):
             result.append({**payload, "event_id": event["id"]})

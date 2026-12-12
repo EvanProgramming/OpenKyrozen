@@ -11,7 +11,7 @@ def propose_artifact(self, run_id: str, artifact: dict[str, Any]) -> dict[str, A
     if self.registry is None:
         return {"status": "ignored", "reason": "skill registry unavailable"}
     if any(event["payload"].get("run_id") == run_id for event in self.store.list_events(
-            "learning.artifact_created", limit=10000, workspace_id=self.memory.workspace_id)):
+            "learning.artifact_created", limit=10000, workspace_id=self.memory.workspace_id, user_id=self.memory.user_id)):
         return {"status": "ignored", "reason": "run already produced an artifact"}
     profile, body = str(artifact.get("profile", "")), str(artifact.get("body", "")).strip()
     if profile not in EVOLUTION_PROFILES or not body:
@@ -44,7 +44,7 @@ def propose_artifact(self, run_id: str, artifact: dict[str, Any]) -> dict[str, A
     if manifest["artifact_type"] not in constitution.get("allowed_artifact_types", []):
         return {"status": "rejected", "reason": "learning constitution forbids artifact type"}
     source_run = next((event["payload"] for event in self.store.list_events(
-        "learning.run_started", limit=10000, workspace_id=self.memory.workspace_id)
+        "learning.run_started", limit=10000, workspace_id=self.memory.workspace_id, user_id=self.memory.user_id)
         if event["payload"].get("run_id") == run_id), None)
     if source_run and source_run.get("provider_model") != "unspecified":
         manifest["applicability"]["provider_model"] = source_run["provider_model"]
@@ -88,7 +88,7 @@ def submit(self, kind: str, content: str, *, evidence_id: str | None = None,
     if not content or content in {"—", "-"}:
         return {"status": "ignored", "reason": "empty"}
     digest = stable_hash(f"{kind}:{content}")
-    proposals = self.store.list_proposals(workspace_id=self.memory.workspace_id, limit=10000)
+    proposals = self.store.list_proposals(workspace_id=self.memory.workspace_id, user_id=self.memory.user_id, limit=10000)
     existing = next((p for p in proposals if stable_hash(f"{p['kind']}:{p['content']}") == digest
                      and p["status"] in {"candidate", "active"}), None)
     if existing:

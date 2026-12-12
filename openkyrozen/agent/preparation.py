@@ -95,6 +95,9 @@ def _prepare_turn(self, turn):
         self._surface_capabilities or default_surface_capabilities,
         default="workspace",
     )
+    surface_bound = self._surface_capability_override.get()
+    if surface_bound is not None:
+        base_capabilities &= surface_bound
     granted_capabilities = mode_capabilities(base_capabilities, turn.interaction_mode)
     current_capability = self._execution_capability_token
     if self.execution_context.child_run_id and current_capability is not None:

@@ -208,7 +208,7 @@ async def api_v2_create_schedule(self, request: Request):
 
 async def api_v2_disable_schedule(self, job_id: str):
     service = self
-    if not service._agent.memory_bank.store.set_schedule_enabled(job_id, False, workspace_id=service._agent.memory_bank.workspace_id,
+    if not service._agent.memory_bank.store.set_schedule_enabled(job_id, False, workspace_id=service._scheduler.workspace_id,
                                                          user_id=service._SERVER_ACTOR_ID):
         raise HTTPException(404, "Schedule not found")
     return {"status": "disabled", "job_id": job_id}

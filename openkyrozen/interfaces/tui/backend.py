@@ -109,6 +109,22 @@ class Backend:
         self.emit("graph_state", request_id, graph={**state, **extra})
 
 
+    def _completed_turn(self, reply: str) -> None:
+        """Optional completion notification for clients with delivery integrations."""
+
+    def _approval_closed(self, approval_id: str, *, approved: bool, expired: bool) -> None:
+        """Desktop clients can dismiss scoped approval dialogs after timeout."""
+
+    def _finish_turn_attachments(self) -> None:
+        """Terminal clients retain staged files after a failed turn for retry."""
+
+    def _start_background_learning(self) -> None:
+        if not self._quiet_call(self.agent._ensure_detached_learning_worker):
+            threading.Thread(target=self.agent._background_learning_loop, daemon=True).start()
+
+    def _startup_chat_id(self, payload: dict[str, Any]) -> str:
+        return self._new_chat_id()
+
     def _quiet_call(self, function: Any, *args: Any, **kwargs: Any) -> Any:
         with contextlib.redirect_stdout(self._quiet_stdout), contextlib.redirect_stderr(self._quiet_stderr):
             return function(*args, **kwargs)
@@ -153,6 +169,9 @@ class Backend:
             self.stop()
 
 
+    def _drain_workers(self) -> None:
+        """Wait for additional client-owned workers before closing runtime resources."""
+
     def stop(self) -> None:
         runtime = self.agent
         if self._stopping.is_set():
@@ -168,6 +187,7 @@ class Backend:
                 decision["approved"] = False
                 waiter.set()
             self._pending_approvals.clear()
+        self._drain_workers()
         self.emit("exit", message="OpenKyrozen stopped.")
         runtime.console = self._original_console
         runtime.bg_console = self._original_bg_console

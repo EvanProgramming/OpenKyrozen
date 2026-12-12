@@ -30,6 +30,10 @@ kyrozen
 
 On first launch, choose a provider and configure its credential. For example, set `DEEPSEEK_API_KEY` in the shell that starts OpenKyrozen. Read the [installation guide](docs/installation.md) before installing from a source checkout, updating, or recovering an interrupted update.
 
+## Mac desktop app
+
+The desktop branch includes a standalone SwiftUI app for macOS 15 and later. Choose the Apple silicon or Intel build, open a project, and continue using your existing OpenKyrozen configuration. The app bundles its Python runtime. [Mac installation, build, and usage guide](docs/desktop.md)
+
 ## Try it
 
 ```text

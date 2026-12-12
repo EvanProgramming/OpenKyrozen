@@ -1,0 +1,72 @@
+name: macOS desktop
+
+on:
+  push:
+    branches: [codex/desktop-app, main]
+    paths: &desktop_paths
+      - 'desktop/**'
+      - 'tests/test_desktop*.py'
+      - 'openkyrozen/**'
+      - 'builtin_skills/**'
+      - 'prompts/**'
+      - 'plugins/**'
+      - 'agent.yaml'
+      - 'pyproject.toml'
+      - 'website/assets/favicon.svg'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths: *desktop_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Standalone app (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, os: macos-26 }
+          - { arch: x86_64, os: macos-15-intel }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Select the Liquid Glass SDK on macOS 15
+        if: matrix.os == 'macos-15-intel'
+        run: sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
+      - name: Install build tool
+        run: python -m pip install 'uv==0.11.32'
+      - name: Test Swift client
+        run: swift test --package-path desktop
+      - name: Build application
+        run: python desktop/packaging/build.py --arch ${{ matrix.arch }}
+      - name: Verify installed artifact with an empty home
+        run: python desktop/packaging/smoke.py build/desktop/${{ matrix.arch }}/*.zip ${{ matrix.arch }} --browser
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenKyrozen-macOS-${{ matrix.arch }}
+          path: |
+            build/desktop/${{ matrix.arch }}/*.zip
+            build/desktop/${{ matrix.arch }}/*.sha256
+          compression-level: 0
+          if-no-files-found: error
+      - name: Run native UI acceptance
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          python desktop/UITests/run.py build/desktop/${{ matrix.arch }}/OpenKyrozen.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: OpenKyrozen-UI-${{ matrix.arch }}
+          path: build/desktop/evidence
+          if-no-files-found: ignore

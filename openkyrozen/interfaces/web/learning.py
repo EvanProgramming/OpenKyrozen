@@ -200,7 +200,8 @@ async def api_v2_run_agent(self, request: Request):
                         assignment[key] = body[key]
                 coordinator = runtime.delegation()
                 receipt = runtime.execute(session, "spawn_agents", json.dumps({"assignments": [assignment]}),
-                    capabilities=service._server_capabilities("web"), operation_scope="api:agents/run")
+                    capabilities=service._server_capabilities("web"), operation_scope="api:agents/run",
+                    approve=getattr(request.state, "native_approval", None))
                 if not receipt.success:
                     raise ValueError(receipt.result)
                 run = json.loads(receipt.result)["agents"][0]

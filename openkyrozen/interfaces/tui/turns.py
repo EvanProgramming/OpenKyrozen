@@ -45,6 +45,8 @@ def _approval(self, action: str, args: str | None = None) -> bool:
     waiter = threading.Event()
     decision = {"approved": False, "details_complete": False}
     with self._approval_lock:
+        if self._stopping.is_set():
+            return False
         self._pending_approvals[approval_id] = (waiter, decision)
     if request is not None:
         action = request.tool_name
@@ -76,10 +78,12 @@ def _approval(self, action: str, args: str | None = None) -> bool:
         with self._approval_lock:
             decision["details_complete"] = True
         self.emit("approval_detail_complete", approval_id)
-    waiter.wait(timeout=APPROVAL_TIMEOUT_SECONDS)
+    answered = waiter.wait(timeout=APPROVAL_TIMEOUT_SECONDS)
     with self._approval_lock:
         self._pending_approvals.pop(approval_id, None)
-    return bool(decision["approved"] and not self._stopping.is_set())
+    approved = bool(answered and decision["approved"] and not self._stopping.is_set())
+    self._approval_closed(approval_id, approved=approved, expired=not answered)
+    return approved
 
 
 def approval_response(self, payload: dict[str, Any]) -> None:
@@ -327,6 +331,7 @@ def _run_submit(self, text: str, request_id: str, plan_acceptance: dict[str, Any
         self.interaction(request_id)
         self.usage(request_id)
         self.navigation(request_id)
+        self._completed_turn(answer or reply)
     except runtime.ProviderUnavailableError as exc:
         self.emit("error", request_id, code=runtime.PROVIDER_UNAVAILABLE_CODE,
                   error=_redact(exc))
@@ -336,6 +341,7 @@ def _run_submit(self, text: str, request_id: str, plan_acceptance: dict[str, Any
     finally:
         runtime._approval_callback.reset(approval_token)
         with self._state_lock:
+            self._finish_turn_attachments()
             self._busy = False
             self._workers.discard(threading.current_thread())
             self.status(final_state, final_message, request_id)
