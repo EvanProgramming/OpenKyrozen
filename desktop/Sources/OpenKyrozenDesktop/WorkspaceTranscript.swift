@@ -99,6 +99,7 @@ private struct TranscriptMessage: View {
                 WorkspaceFormattedText(text: entry.text)
             } else {
                 Text(entry.text)
+                    .accessibilityIdentifier("workspace.transcript.message")
                     .font(.body).lineSpacing(3)
                     .padding(.horizontal, isUser ? 14 : 0).padding(.vertical, isUser ? 10 : 0)
                     .background {
@@ -143,6 +144,7 @@ private struct WorkspaceFormattedText: View {
                 } else {
                     Text((try? AttributedString(markdown: block.body, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(block.body))
                         .font(.body).lineSpacing(4)
+                        .accessibilityIdentifier("workspace.transcript.message")
                 }
             }
         }

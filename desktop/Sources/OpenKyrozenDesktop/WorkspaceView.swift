@@ -114,6 +114,8 @@ struct WorkspaceView: View {
                             ForEach(hits) { chat in
                                 Label(chat.name, systemImage: "bubble.left")
                                     .lineLimit(1)
+                                    .accessibilityLabel(chat.name)
+                                    .accessibilityIdentifier("workspace.history.chat")
                                     .tag(WorkspaceChatSelection(scope: group.id, session: chat.id))
                                     .contextMenu {
                                         Button("Delete Conversation…", role: .destructive) {
@@ -179,6 +181,7 @@ struct WorkspaceView: View {
             Text("What are we working on?")
                 .font(.system(size: 32, weight: .semibold, design: .default))
                 .tracking(-0.8).accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("workspace.welcome.heading")
             Text("Ask about your files, plan a change, or start a task.")
                 .font(.title3).foregroundStyle(.secondary).padding(.top, 7)
             ViewThatFits(in: .horizontal) {

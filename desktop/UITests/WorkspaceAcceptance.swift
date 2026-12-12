@@ -22,7 +22,7 @@ final class WorkspaceAcceptance: XCTestCase {
         app.launchEnvironment = fixture.environment
         app.launch()
         XCTAssertTrue(composer.waitForExistence(timeout: 70))
-        waitForButton("New Conversation")
+        waitUntilReady()
     }
 
     @MainActor override func tearDownWithError() throws {
@@ -30,29 +30,58 @@ final class WorkspaceAcceptance: XCTestCase {
         try super.tearDownWithError()
     }
 
-    @MainActor private var composer: XCUIElement {
-        app.descendants(matching: .any).matching(identifier: "workspace.composer").firstMatch
+    @MainActor private var window: XCUIElement { app.windows.firstMatch }
+
+    @MainActor private func identified(_ id: String) -> XCUIElementQuery {
+        window.descendants(matching: .any).matching(identifier: id)
     }
 
-    @MainActor private func waitForButton(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
-        let button = app.buttons[name].firstMatch
-        let enabled = NSPredicate(format: "exists == true AND enabled == true")
-        let wait = XCTNSPredicateExpectation(predicate: enabled, object: button)
-        XCTAssertEqual(XCTWaiter.wait(for: [wait], timeout: 70), .completed, file: file, line: line)
+    @MainActor private var composer: XCUIElement { identified("workspace.composer").firstMatch }
+
+    @MainActor private func waitFor(_ condition: @escaping @MainActor () -> Bool, timeout: TimeInterval = 70,
+                                    file: StaticString = #filePath, line: UInt = #line) {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if condition() { return }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while Date() < deadline
+        XCTFail("Timed out waiting for the packaged workspace", file: file, line: line)
+    }
+
+    @MainActor private func waitUntilReady(file: StaticString = #filePath, line: UInt = #line) {
+        let button = window.buttons["New Conversation"].firstMatch
+        waitFor({ button.exists && button.isEnabled }, file: file, line: line)
     }
 
     @MainActor private func send(_ message: String) {
+        waitUntilReady()
         composer.click()
         composer.typeText(message)
-        app.typeKey(.return, modifierFlags: .command)
+        let sendButton = window.buttons["Send message"].firstMatch
+        waitFor { sendButton.exists && sendButton.isEnabled }
+        sendButton.click()
     }
 
-    @MainActor private func text(_ substring: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", substring, substring)).firstMatch
+    // Native selectable text can expose its content as AXValue or AXLabel. Resolve
+    // the known workspace elements before reading content to avoid walking system views.
+    @MainActor private func content(_ element: XCUIElement, includes text: String) -> Bool {
+        let value = element.value
+        return [value as? String, (value as? NSAttributedString)?.string, element.label, element.title]
+            .compactMap { $0 }.contains { $0.contains(text) }
+    }
+
+    @MainActor private func message(_ text: String) -> Bool {
+        identified("workspace.transcript.message").allElementsBoundByIndex.contains { content($0, includes: text) }
+    }
+
+    @MainActor private func inspectActivity(_ show: Bool) {
+        let toggle = window.buttons["workspace.activity.toggle"].firstMatch
+        toggle.click()
+        waitFor { toggle.value as? String == (show ? "Shown" : "Hidden") }
     }
 
     @MainActor private func capture(_ name: String) throws {
-        let shot = app.windows.firstMatch.screenshot()
+        let shot = window.screenshot()
         try shot.pngRepresentation.write(to: fixture.evidence.appendingPathComponent(name + ".png"))
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
@@ -61,33 +90,33 @@ final class WorkspaceAcceptance: XCTestCase {
     }
 
     @MainActor func testWorkspaceTurnApprovalNavigationAndReopen() throws {
-        XCTAssertTrue(text("What are we working on?").exists)
+        let welcome = identified("workspace.welcome.heading").firstMatch
+        XCTAssertTrue(welcome.waitForExistence(timeout: 30))
+        XCTAssertTrue(content(welcome, includes: "What are we working on?"))
         try capture("workspace-new-conversation")
-        send("Give me a local workspace overview.")
-        XCTAssertTrue(text("The workspace is ready for review.").waitForExistence(timeout: 60))
-        app.buttons["Activity"].firstMatch.click()
-        XCTAssertTrue(text("Activity").waitForExistence(timeout: 7))
+        let globalQuestion = "Give me a local workspace overview."
+        let globalResponse = "The workspace is ready for review."
+        send(globalQuestion)
+        waitFor { self.message(globalResponse) }
+        inspectActivity(true)
         try capture("workspace-conversation")
-        app.buttons["Activity"].firstMatch.click()
+        inspectActivity(false)
 
-        // Use the production folder panel and a harmless, disposable Git workspace.
-        app.buttons["Open Project…"].firstMatch.click()
-        app.typeKey("g", modifierFlags: [.command, .shift])
-        app.typeText(fixture.project.path)
-        app.typeKey(.return, modifierFlags: [])
-        let open = app.buttons["Open Project"].firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 10))
-        open.click()
-        XCTAssertTrue(text("What are we working on?").waitForExistence(timeout: 30))
+        // Use the same public project navigation command as a user with a folder path.
+        send("/project " + fixture.project.path)
+        XCTAssertTrue(welcome.waitForExistence(timeout: 30))
+        XCTAssertTrue(window.buttons["Explore This Project"].waitForExistence(timeout: 30))
         send("/mode agent")
-        XCTAssertTrue(text("Interaction mode set to agent").waitForExistence(timeout: 20))
+        waitFor { self.message("Interaction mode set to agent.") }
         send("Please unstage the fixture file.")
-        let allow = app.buttons["workspace.approval.allow"]
-        XCTAssertTrue(allow.waitForExistence(timeout: 60))
-        XCTAssertTrue(text("git reset HEAD -- sample.txt").exists)
+        let allow = app.buttons["workspace.approval.allow"].firstMatch
+        let details = app.descendants(matching: .any).matching(identifier: "workspace.approval.details").firstMatch
+        waitFor { allow.exists && allow.isEnabled && details.exists }
+        XCTAssertTrue(content(details, includes: "git reset HEAD -- sample.txt"))
         try capture("workspace-approval")
-        app.buttons["Deny"].click()
-        XCTAssertTrue(text("The fixture index was left alone.").waitForExistence(timeout: 30))
+        app.buttons["Deny"].firstMatch.click()
+        let denialResponse = "The fixture index was left alone."
+        waitFor { self.message(denialResponse) }
         let git = Process(), output = Pipe()
         git.executableURL = URL(fileURLWithPath: "/usr/bin/git")
         git.arguments = ["-C", fixture.project.path, "diff", "--cached", "--name-only"]
@@ -97,21 +126,24 @@ final class WorkspaceAcceptance: XCTestCase {
         XCTAssertEqual(git.terminationStatus, 0)
         XCTAssertEqual(String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self), "sample.txt\n")
         send("Please unstage the fixture file after review.")
-        XCTAssertTrue(allow.waitForExistence(timeout: 30))
+        waitFor { allow.exists && allow.isEnabled && details.exists }
+        XCTAssertTrue(content(details, includes: "git reset HEAD -- sample.txt"))
         allow.click()
-        XCTAssertTrue(text("The unstaging operation finished.").waitForExistence(timeout: 30))
-        app.buttons["Activity"].firstMatch.click()
+        waitFor { self.message("The unstaging operation finished.") }
+        waitUntilReady()
+        inspectActivity(true)
         try capture("workspace-tool-review")
-        app.buttons["Activity"].firstMatch.click()
+        inspectActivity(false)
 
-        // Reopen a saved global chat from the sidebar, then verify that selection survives relaunch.
-        let globalChat = app.descendants(matching: .cell).containing(.staticText, identifier: "Give me a local workspace overview.").firstMatch
-        if globalChat.waitForExistence(timeout: 5) { globalChat.click() }
-        else { text("Give me a local workspace overview.").click() }
-        XCTAssertTrue(text("The workspace is ready for review.").waitForExistence(timeout: 20))
+        let history = identified("workspace.history.chat")
+        let globalChat = try XCTUnwrap(history.allElementsBoundByIndex.first { content($0, includes: globalQuestion) })
+        globalChat.click()
+        waitFor { self.message(globalResponse) }
         app.terminate()
         app.launch()
-        XCTAssertTrue(text("The workspace is ready for review.").waitForExistence(timeout: 70))
-        XCTAssertFalse(text("The fixture index was left alone.").exists)
+        waitUntilReady()
+        waitFor { self.message(globalResponse) }
+        XCTAssertFalse(message(denialResponse))
+        try capture("workspace-restored")
     }
 }

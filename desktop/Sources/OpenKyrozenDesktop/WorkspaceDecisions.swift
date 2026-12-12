@@ -74,6 +74,7 @@ private struct ApprovalSheet: View {
             let details = approvalDetails
             if !details.isEmpty {
                 Text(verbatim: details)
+                    .accessibilityIdentifier("workspace.approval.details")
                     .font(.system(.callout, design: .monospaced)).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(10).background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
