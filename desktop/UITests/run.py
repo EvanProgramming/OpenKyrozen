@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import plistlib
 import shutil
+from socketserver import TCPServer
 import sqlite3
 import subprocess
 import tempfile
@@ -18,6 +19,13 @@ import uuid
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+
+
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    def server_bind(self):
+        # HTTPServer normally reverse-resolves its address, which can prompt macOS for LAN access.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -129,7 +137,7 @@ def main():
                         "commit", "--quiet", "-m", "Fixture baseline"], check=True)
         (project / "sample.txt").write_text("A staged fixture change\n")
         subprocess.run(["git", "-C", str(project), "add", "sample.txt"], check=True)
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
+        server = LoopbackHTTPServer(("127.0.0.1", 0), Provider)
         server.counts = {"stream_requests": 0, "approval_requests": 0}
         server.count_lock = threading.Lock()
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -150,7 +158,7 @@ def main():
                 "NO_PROXY": "localhost,127.0.0.1,::1",
             }
             config = dict(app=app.as_uri(), home=home.as_uri(), project=project.as_uri(),
-                          evidence=evidence.as_uri(), environment=environment)
+                          evidence=evidence.as_uri(), environment=environment, hostedRunner=os.environ.get("GITHUB_ACTIONS") == "true")
             (work / "fixture.json").write_text(json.dumps(config))
             if opts.accessibility:
                 driver = work / "accessibility-acceptance"

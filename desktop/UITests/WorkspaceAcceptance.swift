@@ -8,6 +8,7 @@ final class WorkspaceAcceptance: XCTestCase {
         let project: URL
         let evidence: URL
         let environment: [String: String]
+        let hostedRunner: Bool
     }
 
     private var fixture: Fixture!
@@ -18,16 +19,41 @@ final class WorkspaceAcceptance: XCTestCase {
         continueAfterFailure = false
         let configuration = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "fixture", withExtension: "json"))
         fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: configuration))
+        if fixture.hostedRunner {
+            addUIInterruptionMonitor(withDescription: "Loopback Python fixture privacy prompt") { alert in
+                self.dismissFixtureNetworkPrompt(in: alert)
+            }
+        }
         app = XCUIApplication(url: fixture.app)
         app.launchEnvironment = fixture.environment
         app.launch()
+        if fixture.hostedRunner {
+            let notifications = XCUIApplication(bundleIdentifier: "com.apple.UserNotificationCenter")
+            if notifications.state != .notRunning {
+                for panel in notifications.windows.allElementsBoundByIndex where dismissFixtureNetworkPrompt(in: panel) { break }
+            }
+        }
         XCTAssertTrue(composer.waitForExistence(timeout: 70))
         waitUntilReady()
+        // Interruption monitors run on interactions, even when the underlying window is already visible.
+        composer.click()
     }
 
     @MainActor override func tearDownWithError() throws {
         app?.terminate()
         try super.tearDownWithError()
+    }
+
+    @MainActor private func dismissFixtureNetworkPrompt(in panel: XCUIElement) -> Bool {
+        let title = "Allow “Python” to find devices on local networks?"
+        let matches = panel.label == title || panel.title == title || panel.staticTexts.allElementsBoundByIndex.contains {
+            $0.label == title || $0.value as? String == title
+        }
+        guard matches else { return false }
+        let deny = panel.buttons["Don’t Allow"].firstMatch
+        guard deny.exists else { return false }
+        deny.click()
+        return true
     }
 
     @MainActor private var window: XCUIElement { app.windows.firstMatch }
