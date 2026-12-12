@@ -4,9 +4,7 @@ import XCTest
 final class WorkspaceAcceptance: XCTestCase {
     private struct Fixture: Decodable {
         let app: URL
-        let home: URL
         let project: URL
-        let evidence: URL
         let environment: [String: String]
         let hostedRunner: Bool
     }
@@ -106,10 +104,8 @@ final class WorkspaceAcceptance: XCTestCase {
         waitFor { toggle.value as? String == (show ? "Shown" : "Hidden") }
     }
 
-    @MainActor private func capture(_ name: String) throws {
-        let shot = window.screenshot()
-        try shot.pngRepresentation.write(to: fixture.evidence.appendingPathComponent(name + ".png"))
-        let attachment = XCTAttachment(screenshot: shot)
+    @MainActor private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: window.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
@@ -119,13 +115,13 @@ final class WorkspaceAcceptance: XCTestCase {
         let welcome = identified("workspace.welcome.heading").firstMatch
         XCTAssertTrue(welcome.waitForExistence(timeout: 30))
         XCTAssertTrue(content(welcome, includes: "What are we working on?"))
-        try capture("workspace-new-conversation")
+        capture("workspace-new-conversation")
         let globalQuestion = "Give me a local workspace overview."
         let globalResponse = "The workspace is ready for review."
         send(globalQuestion)
         waitFor { self.message(globalResponse) }
         inspectActivity(true)
-        try capture("workspace-conversation")
+        capture("workspace-conversation")
         inspectActivity(false)
 
         // Use the same public project navigation command as a user with a folder path.
@@ -139,18 +135,10 @@ final class WorkspaceAcceptance: XCTestCase {
         let details = app.descendants(matching: .any).matching(identifier: "workspace.approval.details").firstMatch
         waitFor { allow.exists && allow.isEnabled && details.exists }
         XCTAssertTrue(content(details, includes: "git reset HEAD -- sample.txt"))
-        try capture("workspace-approval")
+        capture("workspace-approval")
         app.buttons["Deny"].firstMatch.click()
         let denialResponse = "The fixture index was left alone."
         waitFor { self.message(denialResponse) }
-        let git = Process(), output = Pipe()
-        git.executableURL = URL(fileURLWithPath: "/usr/bin/git")
-        git.arguments = ["-C", fixture.project.path, "diff", "--cached", "--name-only"]
-        git.standardOutput = output
-        try git.run()
-        git.waitUntilExit()
-        XCTAssertEqual(git.terminationStatus, 0)
-        XCTAssertEqual(String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self), "sample.txt\n")
         send("Please unstage the fixture file after review.")
         waitFor { allow.exists && allow.isEnabled && details.exists }
         XCTAssertTrue(content(details, includes: "git reset HEAD -- sample.txt"))
@@ -158,7 +146,7 @@ final class WorkspaceAcceptance: XCTestCase {
         waitFor { self.message("The unstaging operation finished.") }
         waitUntilReady()
         inspectActivity(true)
-        try capture("workspace-tool-review")
+        capture("workspace-tool-review")
         inspectActivity(false)
 
         let history = identified("workspace.history.chat")
@@ -170,6 +158,6 @@ final class WorkspaceAcceptance: XCTestCase {
         waitUntilReady()
         waitFor { self.message(globalResponse) }
         XCTAssertFalse(message(denialResponse))
-        try capture("workspace-restored")
+        capture("workspace-restored")
     }
 }

@@ -19,6 +19,35 @@ import uuid
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+SCREENSHOTS = {
+    "workspace-new-conversation", "workspace-conversation", "workspace-approval",
+    "workspace-tool-review", "workspace-restored",
+}
+
+
+def changed_paths(project, *, staged=False):
+    return subprocess.run(["git", "-C", str(project), "diff", *(["--cached"] if staged else []), "--name-only"],
+                          capture_output=True, text=True, check=True).stdout.splitlines()
+
+
+def export_screenshots(bundle, directory, evidence):
+    subprocess.run(["xcrun", "xcresulttool", "export", "attachments", "--path", str(bundle),
+                    "--output-path", str(directory)], check=True)
+    for test in json.loads((directory / "manifest.json").read_text()):
+        for attachment in test["attachments"]:
+            # Xcode appends an index and UUID to the attachment's display name.
+            name = Path(attachment["suggestedHumanReadableName"]).stem.partition("_")[0]
+            if name not in SCREENSHOTS:
+                continue
+            source = directory / attachment["exportedFileName"]
+            target = evidence / (name + ".png")
+            with source.open("rb") as image:
+                is_png = image.read(8) == b"\x89PNG\r\n\x1a\n"
+            if is_png:
+                shutil.copyfile(source, target)
+            else:
+                subprocess.run(["/usr/bin/sips", "-s", "format", "png", str(source), "--out", str(target)],
+                               stdout=subprocess.DEVNULL, check=True)
 
 
 class LoopbackHTTPServer(ThreadingHTTPServer):
@@ -71,6 +100,13 @@ class Provider(BaseHTTPRequestHandler):
         if action:
             response = ('Action: {"action":"run_cmd","args":"git reset HEAD -- sample.txt"}' if not answered else
                         "The unstaging operation finished." if second_request else "The fixture index was left alone.")
+        if action and answered and not second_request:
+            # The denial has reached the model, and the user has not yet been offered Allow Once.
+            staged = changed_paths(self.server.project, staged=True)
+            with self.server.count_lock:
+                self.server.counts["staged_after_denial"] = staged
+            if staged != ["sample.txt"]:
+                response = "The fixture index changed despite the denial."
         response_id = uuid.uuid4().hex
         call = {"id": "call_" + response_id, "type": "function",
                 "function": {"name": "run_cmd", "arguments": json.dumps({"command": "git reset HEAD -- sample.txt"})}}
@@ -138,7 +174,8 @@ def main():
         (project / "sample.txt").write_text("A staged fixture change\n")
         subprocess.run(["git", "-C", str(project), "add", "sample.txt"], check=True)
         server = LoopbackHTTPServer(("127.0.0.1", 0), Provider)
-        server.counts = {"stream_requests": 0, "approval_requests": 0}
+        server.project = project
+        server.counts = {"stream_requests": 0, "approval_requests": 0, "staged_after_denial": None}
         server.count_lock = threading.Lock()
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -175,14 +212,18 @@ def main():
                     "-parallel-testing-enabled", "NO", "-derivedDataPath", str(work / "derived"),
                     "-resultBundlePath", str(evidence / "Acceptance.xcresult"),
                 ], cwd=work)
+                bundle = evidence / "Acceptance.xcresult"
+                if not opts.build_only and bundle.is_dir():
+                    export_screenshots(bundle, work / "attachments", evidence)
             if result and result.returncode:
                 raise SystemExit(result.returncode)
             if not opts.build_only:
-                staged = subprocess.run(["git", "-C", str(project), "diff", "--cached", "--name-only"],
-                                        capture_output=True, text=True, check=True).stdout
-                unstaged = subprocess.run(["git", "-C", str(project), "diff", "--name-only"],
-                                          capture_output=True, text=True, check=True).stdout
-                if staged.strip() or unstaged.strip() != "sample.txt":
+                missing = sorted(name for name in SCREENSHOTS if not (evidence / (name + ".png")).is_file())
+                if missing:
+                    raise RuntimeError(f"Missing workspace screenshots: {missing}")
+                if server.counts["staged_after_denial"] != ["sample.txt"]:
+                    raise RuntimeError("The denied tool did not preserve the fixture index")
+                if changed_paths(project, staged=True) or changed_paths(project) != ["sample.txt"]:
                     raise RuntimeError("The allowed tool did not leave the edited file unstaged")
                 preference_file = home / "Library/Preferences" / (test_suite + ".plist")
                 if preference_file.exists():
